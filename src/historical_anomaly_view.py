@@ -1,0 +1,103 @@
+"""Independent Streamlit dashboard for the monthly anomaly detector."""
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+from src.copilot_tools import load_monthly
+from src.historical_anomalies import (
+    LABELS, SENSITIVITY, AnomalyDataError, analyze, classifications, model_summary,
+    synthetic_evaluation, window_sources,
+)
+
+COLORS = {
+    "agreement": "#b53e3e", "statistical_only": "#b46911", "isolation_only": "#4559af",
+    "statistical_unconfirmed": "#b46911", "isolation_unconfirmed": "#4559af",
+}
+
+
+def render_historical_anomalies():
+    st.subheader("Historical anomaly detection")
+    st.caption("Monthly OPCVM balance sheets · model signals for review")
+    monthly = load_monthly()
+    if monthly is None:
+        st.info("The canonical monthly dataset is unavailable.")
+        return
+
+    category = st.selectbox("Fund category", sorted(monthly.category.unique()), key="historical-anomaly-category")
+    indicators = sorted(monthly.loc[monthly.category.eq(category), "indicator"].unique())
+    with st.form("historical-anomaly-run"):
+        indicator = st.selectbox("Indicator path", indicators)
+        submitted = st.form_submit_button("Analyze monthly history")
+    if submitted:
+        st.session_state["historical_anomaly_selection"] = (category, indicator)
+    selection = st.session_state.get("historical_anomaly_selection")
+    if selection is None or selection[0] != category:
+        return
+
+    try:
+        with st.spinner("Scoring the selected history…"):
+            analysis = analyze(*selection)
+    except AnomalyDataError as exc:
+        st.warning(f"Historical anomaly analysis unavailable ({exc}).")
+        return
+
+    sensitivity = st.select_slider("Detection sensitivity", list(SENSITIVITY), value="medium")
+    scores = classifications(analysis.scores, sensitivity)
+    st.text(f"{analysis.category} · {analysis.indicator}")
+    st.caption(
+        f"Training uses the {analysis.archive_vintage} archive for later report months. "
+        f"Target features use the {analysis.evaluation_vintage} edition for retrospective review. "
+        "Agreement indicates that both detectors flagged the month."
+    )
+    chart = go.Figure(go.Scatter(x=scores.index, y=scores.amount, name="Published balance", mode="lines"))
+    for code, color in COLORS.items():
+        flagged = scores.loc[scores.classification.eq(code)]
+        if not flagged.empty:
+            chart.add_scatter(x=flagged.index, y=flagged.amount, name=LABELS[code], mode="markers",
+                              marker={"color": color, "size": 9})
+    chart.update_yaxes(title="Balance (MDH)")
+    st.plotly_chart(chart, width="stretch")
+
+    evaluated = scores.index[scores.training_end.notna()]
+    if len(evaluated):
+        heatmap = analysis.evidence.loc[analysis.evidence.date.isin(evaluated)]
+        heatmap = heatmap.pivot(index="feature", columns="date", values="robust_z")
+        heatmap.columns = heatmap.columns.strftime("%Y-%m")
+        st.plotly_chart(px.imshow(heatmap, aspect="auto", color_continuous_scale="RdBu_r",
+                                  color_continuous_midpoint=0, labels={"color": "Robust Z-score"},
+                                  title="Monthly feature deviations from the training archive"), width="stretch")
+
+    summary = model_summary(scores)
+    counts = pd.DataFrame({"classification": [LABELS[key] for key in
+                           ("agreement", "statistical_only", "isolation_only", "neither")],
+                           "months": [summary[key] for key in
+                           ("both_signals", "statistical_only", "isolation_only", "neither")]})
+    st.plotly_chart(px.bar(counts, x="classification", y="months", title="Agreement on jointly scored months"),
+                    width="stretch")
+    st.caption(f"{summary['jointly_scored']} of {summary['months']} months scored by both methods. "
+               "Isolation Forest sensitivity uses the rank against its archive training scores.")
+
+    flagged_dates = scores.index[scores.classification.isin(COLORS)]
+    if len(flagged_dates):
+        month = st.selectbox("Inspect flagged month", flagged_dates[::-1], format_func=lambda date: date.strftime("%Y-%m"))
+        st.text(LABELS[scores.at[month, "classification"]])
+        st.caption("Compare each observed feature with its archive median and MAD. "
+                   "The Forest input column identifies features supplied to the model.")
+        evidence = analysis.evidence.loc[analysis.evidence.date.eq(month)].drop(columns="date")
+        ranked = evidence.robust_z.abs().dropna().nlargest(2).index
+        for row in evidence.loc[ranked].itertuples():
+            feature = row.feature.replace("_", " ").capitalize()
+            st.text(f"{feature} · {row.value:.3g} {row.unit} · archive median {row.prior_median:.3g} "
+                    f"{row.unit} · robust Z {row.robust_z:+.2f}")
+        st.dataframe(evidence, hide_index=True)
+        with st.expander("Workbook and cell evidence"):
+            st.dataframe(window_sources(analysis, month, month), hide_index=True)
+    else:
+        st.info("There are no flags at this sensitivity.")
+
+    with st.expander("Synthetic stability and sensitivity evaluation"):
+        st.caption("Generated stock series with independent one-month shocks in the holdout. "
+                   "Seed stability measures Isolation Forest label agreement between seeds 42 and 73. "
+                   "The clean scenario is the synthetic control.")
+        st.dataframe(synthetic_evaluation(), hide_index=True)

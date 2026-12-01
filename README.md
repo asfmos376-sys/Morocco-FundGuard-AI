@@ -229,5 +229,47 @@ are conditional on the entered shock and the fixed values of other categories.
 
 See the official [Community Cloud deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 and [dependency layout](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies).
-#   M o r o c c o - F u n d G u a r d - A I  
- 
+
+## Financial report generator
+
+1. Install the pinned runtime dependencies with `python -m pip install -r requirements.txt`
+   and start the app with `python -m streamlit run app.py`.
+2. Open **Financial Reports**. Choose weekly consolidated reports or monthly
+   balance sheets, the reporting dates, published fund categories, English or French,
+   and the analysis sections. Use the first day of each month for a monthly date key.
+3. To include a stress test, first confirm a scenario in **Scenario Studio**
+   during the same session. Select **Hypothetical stress tests** in the report and
+   choose a confirmed scenario within the selected period, category and data basis.
+4. Select **Generate report**. Inspect the evidence IDs and download the PDF,
+   financial tables (CSV), or full evidence package (JSON).
+
+The report workflow runs the allowlisted Python tools shared with Agentic FundCopilot.
+It uses the same composition and growth calculations, historical anomaly archive,
+and confirmed stress execution engine. The report records the selected period,
+actual data coverage, generation date, tool and model configuration, and original
+source filenames. Follow an evidence ID from the PDF or preview to its data rows
+in the CSV and its workbook sheet, row or cell references in the JSON.
+
+Gemini, when configured, can select and order verified statements for the executive
+summary. The workflow validates each statement and its evidence IDs against the
+approved set. The complete deterministic workflow, including PDF export, runs
+without an API key. Tables and charts always come from Python results. ReportLab
+renders the PDF locally. Long PDF tables show excerpts, with full tables in the
+CSV and JSON downloads.
+
+Weekly reports use the consolidated Excel workbook. Monthly reports require
+`data/processed/historical_opcvm.csv`. The optional monthly anomaly section also
+uses `data/processed/historical_revisions.csv`. Weekly net assets and monthly gross
+assets remain separate measures. Anomaly flags are retrospective review signals,
+and stress results describe hypothetical valuation changes or cash demand.
+
+## V3 foundation
+
+Open **Data Quality Center** to inspect weekly and monthly coverage, missing
+values, historical revisions, reconciliation findings and source checksums.
+Download the coverage, findings and revision summaries as CSV. Observation
+freshness is calculated from report dates. Artifact modification times describe
+the local files.
+
+See the [repository audit](docs/v3_repository_audit.md), [implementation plan](docs/v3_implementation_plan.md)
+and [continuation checkpoint](docs/v3_progress.md).

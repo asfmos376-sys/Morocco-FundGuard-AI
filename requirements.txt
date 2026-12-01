@@ -6,3 +6,5 @@ openpyxl==3.1.5
 google-genai==3.6.1
 httpx==0.28.1
 Jinja2==3.1.6
+scikit-learn==1.9.1
+reportlab==5.0.0

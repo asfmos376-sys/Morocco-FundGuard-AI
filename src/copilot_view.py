@@ -1,17 +1,36 @@
-"""Independent FundCopilot chat tab."""
+"""FundCopilot chat and its local evidence, charts, and downloads."""
+from dataclasses import asdict
+from html import escape
+import json
 import os
 
+import pandas as pd
+import plotly.express as px
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from src.copilot_gemini import DEFAULT_MODEL, GeminiConfig, respond
+from src.copilot_agent import AgentResponse, confirm_stress, respond
+from src.copilot_gemini import DEFAULT_MODEL, GeminiConfig
+from src.copilot_tools import load_monthly
 from src.validation import DATE
+from src.stress_scenarios import ASSUMPTIONS, DISCLAIMER, LIMITATIONS, request_preview
 
 EXAMPLES = (
-    ("Net assets", "What are the latest net assets by category?"),
-    ("Indices", "Compare the performance index for Actions and Monétaire on 2026-11-09"),
-    ("Explain an alert", "Explain the SmartFlow alert for Obligations CT on 2026-04-24"),
+    ("Latest net assets", "What are the latest net assets by category?"),
+    ("Historical growth", "Show monthly gross assets growth for Actions from 2025-08 to 2026-08 and chart it."),
+    ("Asset composition", "Quelle est la composition mensuelle des actifs des Obligations en 2026-08 ?"),
+    ("Data coverage", "ما هي تغطية التقارير الشهرية؟"),
 )
+METHODS = {
+    "endpoint_growth": "Endpoint percentage change from the starting value",
+    "report_change_volatility": "Sample standard deviation of consecutive report changes, unannualized. "
+                                "Only changes in the performance index describe index returns.",
+    "asset_shares": "Immediate asset components divided by the published total",
+    "published_asset_shares": "Published shares of the weekly market portfolio",
+    "historical_anomaly": "Retrospective monthly signals compared with the older training archive.",
+    "anomaly_agreement": "Agreement summary uses months where both methods returned a score.",
+    "stress_simulation": DISCLAIMER,
+}
 
 
 def gemini_config():
@@ -30,50 +49,109 @@ def gemini_config():
     )
 
 
-def show_answer(response, mode):
+def show_chart(frame, kind, key):
+    data = frame.copy()
+    label = "component" if "component" in data else "category"
+    data[label] = data[label].map(escape)
+    if kind == "line":
+        data["date"] = pd.to_datetime(data["date"], format="%Y-%m-%d")
+        figure = px.line(data, x="date", y="value", color=label, markers=True)
+    elif "date" in data and data["date"].nunique() > 1:
+        figure = px.bar(data, x="date", y="value", color=label, barmode="group")
+    else:
+        figure = px.bar(data, x=label, y="value")
+    figure.update_yaxes(title_text=escape(data["unit"].iloc[0]))
+    st.plotly_chart(figure, width="stretch", key=key)
+
+
+def show_agent_results(response, turn):
+    for result_id, result in response.results.items():
+        step = next(step for step in response.steps if step.get("result_id") == result_id)
+        st.text(f"{result_id} · {step['tool'].replace('_', ' ')}")
+        if result.method and not result.chart:
+            st.caption(METHODS[result.method])
+        frame = pd.DataFrame(result.rows).drop(columns="sources", errors="ignore")
+        if result.chart:
+            show_chart(frame, result.chart, f"fundcopilot-chart-{turn}-{result_id}")
+        elif not frame.empty:
+            st.dataframe(frame, hide_index=True)
+    if response.steps:
+        with st.expander("Tool execution steps"):
+            st.dataframe(pd.DataFrame(response.steps), hide_index=True)
+    if response.results:
+        with st.expander("Source evidence"):
+            for result_id, result in response.results.items():
+                if result.sources and not result.chart:
+                    st.text(result_id)
+                    st.dataframe(pd.DataFrame(result.sources), hide_index=True)
+        st.download_button(
+            "Download analysis (JSON)", json.dumps(asdict(response), ensure_ascii=False, allow_nan=False, indent=2),
+            file_name="fundcopilot-analysis.json", mime="application/json", key=f"fundcopilot-download-{turn}",
+        )
+
+
+def show_legacy_results(response, turn):
+    if response.source:
+        st.caption(
+            f"Source · {response.source} | Reports · {', '.join(response.reports)} | "
+            f"Category · {', '.join(response.categories)} | Metric · {response.metric} | Unit · {response.unit}"
+        )
+    if response.evidence is not None and not response.evidence.empty:
+        with st.expander("Source evidence"):
+            st.dataframe(response.evidence, hide_index=True,
+                         column_config={DATE: st.column_config.DateColumn("Report date", format="YYYY-MM-DD")})
+        st.download_button(
+            "Download analysis (JSON)", response.evidence.to_json(orient="records", date_format="iso"),
+            file_name="fundcopilot-analysis.json", mime="application/json", key=f"fundcopilot-download-{turn}",
+        )
+
+
+def show_answer(response, mode, turn, tables):
     with st.chat_message("assistant"):
         st.write(response.answer)
-        if response.source:
-            st.caption(
-                f"Source · {response.source} | Reports · {', '.join(response.reports)} | "
-                f"Category · {', '.join(response.categories)} | Metric · {response.metric} | Unit · {response.unit}"
-            )
         if response.limitation:
             st.caption(response.limitation)
-        if response.evidence is not None and not response.evidence.empty:
-            with st.expander(f"Supporting data · {min(12, len(response.evidence))} of {len(response.evidence)} rows"):
-                st.dataframe(
-                    response.evidence.head(12), hide_index=True,
-                    column_config={DATE: st.column_config.DateColumn("Report date", format="YYYY-MM-DD")},
-                )
+        if isinstance(response, AgentResponse):
+            if response.pending_stress:
+                st.caption(DISCLAIMER)
+                for request in response.pending_stress:
+                    st.dataframe(pd.DataFrame(request_preview(request)), hide_index=True)
+                    st.caption(LIMITATIONS[request.scenarios[0].shock_type])
+                    for assumption in request.scenarios[0].assumptions:
+                        st.write(ASSUMPTIONS[assumption])
+                if st.button("Confirm and run Copilot stress test", key=f"copilot-stress-{turn}"):
+                    confirm_stress(response, tables, load_monthly())
+                    st.rerun()
+            show_agent_results(response, turn)
+            if response.legacy is not None:
+                show_legacy_results(response.legacy, turn)
+        else:
+            show_legacy_results(response, turn)
         st.caption(mode)
 
 
 def render_fundcopilot(tables):
     st.subheader("FundCopilot")
-    st.caption("Ask about reported OPCVM data and SmartFlow alerts in English, French, Arabic or Darija.")
+    st.caption("Explore weekly OPCVM reports, monthly balance sheets, and SmartFlow alerts in French, English, Arabic or Darija.")
     config = gemini_config()
-    if config.enabled:
-        st.caption("Gemini interprets the submitted question. FundCopilot calculates the answer locally.")
-    else:
-        st.caption("Workbook mode · supported question templates are interpreted locally.")
     history = st.session_state.setdefault("fundcopilot_history", [])
     selected = None
     for column, (label, example) in zip(st.columns(len(EXAMPLES)), EXAMPLES):
         if column.button(label, key=f"copilot-example-{label}", width="stretch"):
             selected = example
-    for question, response, mode in history:
+    for turn, (question, response, mode) in enumerate(history):
         with st.chat_message("user"):
             st.text(question)
-        show_answer(response, mode)
+        show_answer(response, mode, turn, tables)
 
     question = st.chat_input(
-        "Ask about a category, report date or SmartFlow alert", key="fundcopilot_input", max_chars=750,
+        "Ask about a financial indicator, reporting period or SmartFlow alert", key="fundcopilot_input", max_chars=750,
     ) or selected
     if question:
         with st.chat_message("user"):
             st.text(question)
-        with st.spinner("Checking the question and workbook evidence…"):
-            response, mode = respond(question, tables, config)
+        with st.spinner("Collecting report evidence…"):
+            response, mode = respond(question, tables, load_monthly(), config,
+                                     previous=tuple(item[0] for item in history[-2:]))
         history.append((question, response, mode))
-        show_answer(response, mode)
+        show_answer(response, mode, len(history) - 1, tables)

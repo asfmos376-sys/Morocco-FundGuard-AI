@@ -3,19 +3,24 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from src.data_quality import render_data_quality
 from src.data_loader import (
     AMOUNT, ASSETS, COUNT, FLOWS, HOLDINGS, INDICES, REDS, SHARE, SUBS,
     VARIATIONS, WORKBOOK, load_workbook,
 )
 from src.metrics import NET_FLOW, TOTAL, add_net_flows, filter_records, snapshot
 from src.copilot_view import render_fundcopilot
+from src.copilot_tools import load_monthly
 from src.forecast_lab_view import render_forecast_lab
 from src.forecast_view import render_predictive_analytics
+from src.historical_anomaly_view import render_historical_anomalies
 from src.investigation_view import render_investigation
 from src.premium_ui import CHART_COLORS, kpi_cards, page_intro, section, source_badges, style_chart
 from src.risk_radar import render_risk_radar
+from src.report_view import render_financial_report
 from src.scenario_view import render_scenario_studio
 from src.smartflow import render_smartflow
+from src.stress_view import render_stress_tests
 from src.xai_view import render_explainability
 from src.validation import CATEGORY, DATE
 
@@ -140,8 +145,8 @@ def main():
         """,
         unsafe_allow_html=True,
     )
-    overview, indices, flows, holdings, smartflow, xai, copilot, predictive, radar, investigation, forecast_lab, scenario_studio = st.tabs(
-        ["Overview", "Performance indices", "Subscriptions & redemptions", "Portfolio composition", "SmartFlow", "Explainable AI", "FundCopilot", "Predictive Analytics", "Risk Radar", "AI Investigation Center", "Forecast Lab", "Scenario Studio"]
+    overview, indices, flows, holdings, smartflow, xai, copilot, predictive, radar, investigation, forecast_lab, scenario_studio, historical_anomaly, financial_reports, quality = st.tabs(
+        ["Overview", "Performance indices", "Subscriptions & redemptions", "Portfolio composition", "SmartFlow", "Explainable AI", "FundCopilot", "Predictive Analytics", "Risk Radar", "AI Investigation Center", "Forecast Lab", "Scenario Studio", "Historical Anomalies", "Financial Reports", "Data Quality Center"]
     )
     with overview:
         page_intro(
@@ -252,6 +257,13 @@ def main():
         render_forecast_lab(assets)
     with scenario_studio:
         render_scenario_studio(assets)
+        render_stress_tests(tables, load_monthly())
+    with historical_anomaly:
+        render_historical_anomalies()
+    with financial_reports:
+        render_financial_report(tables, load_monthly())
+    with quality:
+        render_data_quality(tables)
 
 
 main()

@@ -1,0 +1,37 @@
+{
+  "sources": {
+    "src/xai_view.py": "a553b6080158b7667a7b0fab3cf12e34d040520d1f7d4b27f26ce03ca599112e",
+    "src/explanations.py": "a5a33a8ad0921fbf8cce68a6134f89e248afcc9c1d001f60faf3862043e58935",
+    "src/anomalies.py": "1d157c0a107ae0c345b2f6d74f9c2e42d8eaeb2965dab68ac8da0d37a0c7454a",
+    "src/smartflow.py": "9846ecab4609c33e43400fd2457dd2bd92964741a834bb621077d6865507c934",
+    "src/data_loader.py": "6a276441af35bfeb3f4ecbc889a51c9797d2c44f7b3a171209c4dbbb050bbc63",
+    "src/validation.py": "492087c8c96a7fb3e351e3e562545f29604c54a6f8a33543506eafc548c0f394",
+    "src/metrics.py": "da1c68dac535c511a0088a0ca1a168384b232ec0fb33057904dde83087527793"
+  },
+  "workbooks": {
+    "data/opa/25-compte-de-patrimoine-des-opcvm-autres-que-monetaires-janv-2005-sept-2023.xlsx": "89cb72b189ebd6875691f1a69b77f1e39e641732204b7c78c54f361f131ab242",
+    "data/opa/26-compte-de-patrimoine-des-opcvm-obligations-dec-2011-sept-2023.xlsx": "84c985f7dbfcb55322176839ee9b2a79e243999fbdf2ec4c9a4acd51f3f00836",
+    "data/opa/27-compte-de-patrimoine-des-opcvm-actions-dec-2011-sept-2023.xlsx": "b04ee76de75f5eb47410655551c8ac24a722194ee2416dddba7e34905c85a409",
+    "data/opa/28-compte-de-patrimoine-des-opcvm-diversifies-dec-2011-sept-2023.xlsx": "beab99833bdf9557db08315bbfebc89db3d0c0eea929e6524b41b6a68e4d331f",
+    "data/opa/compte-de-patrimoine-des-opcvm-actions_aout-2026.xlsx": "bafca166d0433063cb5ae35d6eb838004feb9a4d219b17a61499835c4b572877",
+    "data/opa/compte-de-patrimoine-des-opcvm-autres-que-monetaires_aout-2026.xlsx": "509159fd6ea9e033cc2b4aa6f880abe4682fa244bf3afe3136929d56e72dde87",
+    "data/opa/compte-de-patrimoine-des-opcvm-diversifies_aout-2026.xlsx": "b8b0f6500c527692252393ef1aa259e999871a0611111ac1e13572da9171c1da",
+    "data/opa/compte-de-patrimoine-des-opcvm-obligations_aout-2026.xlsx": "1da14a7d01027d5d9de0a7dc79a40abfb2a8d73bf3806cd87386f1bd05ff919f",
+    "data/OPCVM_2026_Consolide (1).xlsx": "3324153acf4178f9b01aa4a7c7272fabd7afeb6bce7fb9197864a5dc387e64c2"
+  },
+  "app": {
+    "get_data": "2e92151cdc3b5fdf525763cb6f9291946cb0895c9966e6bf257b29c0ae5b277e",
+    "page_config": "2eb97ad0e07fe8b307e3031a6898723de3b54b8b3a54344a6ef3015c8a6288d6",
+    "smartflow": "8a5ab2907b821f565b55bfd2a51b6fa2e3b069c03a00eeca3076fdbdd15aa6b2",
+    "xai": "8fb3c72d3f95d8f7d9978fe47f8839d58b814a53f34956c65de48eb6907fe513",
+    "global_css": "37d833352d56d74d7d898d025e5cdcbceff52678c0dcd4bfdc93faabf436ec53"
+  },
+  "dependencies": {
+    "streamlit": "1.59.2",
+    "pandas": "3.0.3",
+    "numpy": "2.4.6",
+    "plotly": "6.9.0",
+    "openpyxl": "3.1.5",
+    "Jinja2": "3.1.6"
+  }
+}
