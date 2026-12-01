@@ -282,4 +282,6 @@ manual official-data staging, and the [five-minute demo](docs/v3_demonstration.m
 for an end-to-end walkthrough. See the [weekly ingestion and data dictionary](docs/v3_weekly_ingestion.md)
 for source mapping, row-count reconciliation, approved promotion and rollback. The
 [V3 architecture and user guide](docs/v3_architecture.md) describes which views read
-an approved weekly snapshot.
+an approved weekly snapshot. See [final production acceptance](docs/v3_final_acceptance.md)
+for the repository-based Cloud bundle, rollback, overlap classification, browser checks,
+and outstanding deployment verification.

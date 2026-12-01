@@ -61,9 +61,15 @@ Final isolated Windows regression: **181 passed, zero failures and zero skips in
 
 ## Remaining acceptance checks
 
-- **Next production task:** run the Windows/Ubuntu CI workflow after an authorized push, then verify a durable snapshot transport and operator approval on the existing Streamlit Cloud deployment. Runtime currently reads local approved snapshots only. No schedule is enabled.
+- The weekly Cloud transport is implemented as a Git-tracked release manifest and checksummed release artifacts. The next production task is to run Windows/Ubuntu CI after an authorized push, then verify an explicitly approved package on the existing Community Cloud deployment. No schedule is enabled.
 - Verify wider AMMC layout variation and extract official publication timestamps before relying on them. The Bank Al-Maghrib portal ingestion adapter remains separate and incomplete.
 - Complete localization of unprotected legacy screens and perform desktop, tablet and mobile browser acceptance. AppTest only verifies Streamlit interaction, not browser layout. Full live Gemini and external integration tests were not run.
 - Optional watchlists, durable report history and authentication remain deferred pending mandatory acceptance.
+
+## Production acceptance checkpoint
+
+The baseline reproduced 181 passing tests. The acceptance suite returned **182 passed, 0 failed, 0 skipped in 159.14 seconds** on isolated Windows Python. The repository package test verifies local approval, fresh-checkout loading without local storage, audit tamper fallback and rollback. Protected Explainable AI and all nine original workbook hashes still pass. Headless Edge verified four routes at 1440×900, 820×1180, and 390×844, with zero page errors and zero measured horizontal page overflow on Executive Dashboard. Dataset scope labels and cross-version notices appear on unprotected views. The October 23 overlap is fully explained by matching rounding rules in the reviewed export.
+
+See [final acceptance](v3_final_acceptance.md) for the module data map, browser and environment evidence, security findings and exact deployment instructions. No production package, approval, promotion, workflow dispatch, schedule, commit, push or deployment was performed.
 
 Local run: `python -m streamlit run app.py`. Regression command: `python -B -m pytest -q -p no:cacheprovider`. The monthly datasets remain separate.

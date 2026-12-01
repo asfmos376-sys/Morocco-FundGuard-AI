@@ -26,7 +26,8 @@ from src.smartflow import render_smartflow
 from src.stress_view import render_stress_tests
 from src.xai_view import render_explainability
 from src.validation import CATEGORY, DATE
-from src.weekly_publication import approved_tables
+from src.dataset_status import describe, monthly_status, weekly_status
+from src.weekly_distribution import resolved_tables
 
 PALETTE = ["#087e78", "#294d89", "#c26d2a", "#794d9c", "#b43c5b", "#47742f"]
 SOURCE_SCALE = "Original workbook scale (currency unspecified)"
@@ -116,7 +117,24 @@ def main():
         st.error(f"Unable to load the consolidated workbook. {error}")
         return
 
-    v3_tables, weekly_version, weekly_notice = approved_tables(tables)
+    v3_tables, weekly_version, weekly_notice = resolved_tables(tables)
+    monthly = load_monthly()
+    french = st.session_state.get("workspace-ui-language") == "Français"
+    original_status = weekly_status(tables)
+    approved_status = weekly_status(v3_tables, weekly_version)
+    history_status = monthly_status(monthly)
+
+    def tr(en, fr):
+        return fr if french else en
+
+    def show_datasets(*statuses):
+        st.caption("  |  ".join(describe(item, french) for item in statuses))
+        if weekly_version and any(item["frequency"] == "weekly" for item in statuses):
+            st.caption(tr("Weekly versions differ between legacy views and V3. Compare results within the same version.",
+                          "Les versions hebdomadaires diffèrent entre les vues historiques et V3. Comparez une même version."))
+        if weekly_notice and approved_status in statuses:
+            st.warning(weekly_notice)
+
     assets = tables[ASSETS]
     dates = assets[DATE]
     start, end = dates.min().date(), dates.max().date()
@@ -155,9 +173,11 @@ def main():
         key=WORKSPACE_TAB, on_change="rerun"
     )
     with overview:
+        show_datasets(original_status)
         page_intro(
-            "OPCVM market overview",
-            "The published market snapshot and category trends for the selected report dates.",
+            tr("OPCVM market overview", "Vue d’ensemble du marché OPCVM"),
+            tr("The published market snapshot and category trends for the selected report dates.",
+               "Données publiées du marché et tendances par catégorie sur les dates sélectionnées."),
             [("Market snapshot", "fg-overview-snapshot"), ("Market trend", "fg-overview-trend"),
              ("Category breakdown", "fg-overview-categories")],
         )
@@ -167,7 +187,7 @@ def main():
         )
         scoped = filter_records(assets, start, end, [TOTAL])
         latest = snapshot(scoped, scoped[DATE].max())
-        section("Market-wide snapshot", "fg-overview-snapshot")
+        section(tr("Market-wide snapshot", "Situation du marché"), "fg-overview-snapshot")
         if latest.empty:
             st.info("No published market snapshot in the selected date range.")
         else:
@@ -183,18 +203,18 @@ def main():
             premium_source(ASSETS, latest, f"{SOURCE_SCALE} · funds · %")
         st.caption("Market KPIs and trend use the published TOTAL across all fund categories.")
         with st.container(border=True):
-            section("Market net assets by report", "fg-overview-trend")
+            section(tr("Market net assets by report", "Actifs nets du marché par rapport"), "fg-overview-trend")
             chart(scoped, AMOUNT, SOURCE_SCALE, premium=True)
             premium_source(ASSETS, scoped, SOURCE_SCALE)
             download(ASSETS, scoped, "market_csv")
         selected_assets = filter_records(assets, start, end, chosen)
         with st.container(border=True):
-            section("Net assets by fund category", "fg-overview-categories")
+            section(tr("Net assets by fund category", "Actifs nets par catégorie de fonds"), "fg-overview-categories")
             chart(selected_assets, AMOUNT, SOURCE_SCALE, premium=True)
             premium_source(ASSETS, selected_assets, SOURCE_SCALE)
         breakdown = snapshot(selected_assets, scoped[DATE].max())
         with st.container(border=True):
-            st.subheader("Reported market share at the latest report")
+            st.subheader(tr("Reported market share at the latest report", "Parts de marché au dernier rapport"))
             chart(breakdown, SHARE, "Percent of published market net assets", kind="bar", premium=True)
             premium_source(ASSETS, breakdown, "Percent of published market net assets")
             st.caption("Shares are published in Structure (%). The denominator is the full market on "
@@ -202,25 +222,27 @@ def main():
             download(ASSETS, selected_assets, "assets_csv")
 
     with indices:
+        show_datasets(original_status)
         data = filter_records(tables[INDICES], start, end, chosen)
         available = set(tables[INDICES][CATEGORY])
         unavailable = sorted(set(chosen) - available)
         if unavailable:
             st.info(f"No published index for {', '.join(unavailable)}.")
-        metric = st.selectbox("Index measure", ["Indice", *VARIATIONS])
+        metric = st.selectbox(tr("Index measure", "Indicateur de performance"), ["Indice", *VARIATIONS])
         unit = "Reported index level (base unspecified)" if metric == "Indice" else "%"
         chart(data, metric, unit)
         source(INDICES, data, unit)
         download(INDICES, data, "indices_csv")
 
     with flows:
+        show_datasets(original_status)
         include_market = st.checkbox(
             "Show market TOTAL across all fund categories", value=False,
             help="Use the published market total for each selected report date.",
         )
         data = filter_records(tables[FLOWS], start, end, [TOTAL] if include_market else chosen)
         data = add_net_flows(data)
-        metric = st.selectbox("Flow measure", [SUBS, REDS, NET_FLOW])
+        metric = st.selectbox(tr("Flow measure", "Indicateur de flux"), [SUBS, REDS, NET_FLOW])
         chart(data, metric, SOURCE_SCALE)
         source(FLOWS, data, SOURCE_SCALE)
         st.caption("Net subscriptions subtract reported redemptions from subscriptions for each row. "
@@ -228,12 +250,13 @@ def main():
         download(FLOWS, data, "flows_csv")
 
     with holdings:
+        show_datasets(original_status)
         st.caption("Portfolio composition uses the report date range and the security categories below.")
         universe = tables[HOLDINGS]
         choices = universe[CATEGORY].unique().tolist()
         selected = st.multiselect("Security categories", choices, default=["Actif total"])
         data = filter_records(universe, start, end, selected)
-        measure = st.selectbox("Portfolio measure", [AMOUNT, SHARE, *VARIATIONS])
+        measure = st.selectbox(tr("Portfolio measure", "Indicateur du portefeuille"), [AMOUNT, SHARE, *VARIATIONS])
         unit = SOURCE_SCALE if measure == AMOUNT else "%"
         chart(data, measure, unit)
         source(HOLDINGS, data, unit)
@@ -252,37 +275,47 @@ def main():
         else:
             render_explainability(**context)
     with copilot:
+        show_datasets(approved_status, history_status)
         render_fundcopilot(v3_tables)
     with predictive:
+        show_datasets(original_status)
         render_predictive_analytics(assets)
     with radar:
+        show_datasets(original_status)
         observation = render_risk_radar(assets)
     with investigation:
+        show_datasets(original_status)
         render_investigation(observation)
     with forecast_lab:
+        show_datasets(original_status)
         render_forecast_lab(assets)
     with scenario_studio:
+        show_datasets(original_status)
         render_scenario_studio(assets)
+        show_datasets(approved_status, history_status)
         render_stress_tests(v3_tables, load_monthly())
     with historical_anomaly:
+        show_datasets(history_status)
         render_historical_anomalies()
     with financial_reports:
+        show_datasets(approved_status, history_status)
         render_financial_report(v3_tables, load_monthly())
     with quality:
-        if weekly_version:
-            st.caption(f"Approved V3 weekly snapshot · {weekly_version}")
-        if weekly_notice:
-            st.warning(weekly_notice)
+        show_datasets(approved_status, history_status)
         render_data_quality(v3_tables)
     with intelligence:
+        show_datasets(approved_status, history_status)
         render_market_intelligence(v3_tables, load_monthly())
     with command:
+        show_datasets(approved_status, history_status)
         render_risk_command(v3_tables, load_monthly())
     if executive.open:
         with executive:
+            show_datasets(approved_status, history_status)
             render_executive(v3_tables, load_monthly())
     if notifications.open:
         with notifications:
+            show_datasets(approved_status, history_status)
             render_notifications(v3_tables, load_monthly())
 
 

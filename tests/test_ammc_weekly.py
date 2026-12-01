@@ -11,6 +11,7 @@ from src.copilot_language import normalize
 from src.data_loader import AMOUNT, ASSETS, FIELDS, FLOWS, HOLDINGS, INDICES, PROVENANCE, REDS, SUBS, VARIATIONS, WORKBOOK, load_workbook
 from src.validation import CATEGORY, DATE
 from src.weekly_publication import approve, approved_tables, build_snapshot, rollback
+from src.weekly_distribution import bundle, resolved_tables, validate_package
 
 
 @pytest.fixture(scope="module")
@@ -111,6 +112,30 @@ def test_approval_and_rollback_leave_original_bytes_unchanged(tmp_path, original
     assert rollback(root) == "baseline"
     assert approved_tables(original, root)[0] is original
     assert sha256(WORKBOOK.read_bytes()).hexdigest() == before
+
+
+def test_repository_package_survives_missing_local_storage_and_rolls_back(tmp_path, original):
+    local, staging, repository = tmp_path / "weekly", tmp_path / "staging", tmp_path / "repository"
+    stage(staging, "STAT_OPCVM_HEBDO_AMMC_13112026.xlsx", source_bytes(original))
+    version = build_snapshot(local, staging)["snapshot_id"]
+    with pytest.raises(ValueError, match="locally approved"):
+        bundle(version, local=local, package=repository)
+    approve(local, version)
+    index = bundle(version, local=local, package=repository)
+    assert validate_package(repository) == index
+    tables, active, warning = resolved_tables(original, package=repository, local=tmp_path / "empty")
+    assert active == version and warning is None
+    assert tables[ASSETS][DATE].max() == pd.Timestamp("2026-11-13")
+    evidence = repository / "snapshots" / version / "audit.json"
+    content = evidence.read_bytes()
+    evidence.write_bytes(content + b" ")
+    actual, active, warning = resolved_tables(original, package=repository, local=local)
+    assert actual is original and active is None and warning
+    evidence.write_bytes(content)
+    assert rollback(local) == "baseline"
+    bundle("baseline", local=local, package=repository)
+    assert validate_package(repository)["previous"] == version
+    assert resolved_tables(original, package=repository, local=tmp_path / "empty") == (original, None, None)
 
 
 def test_corrupt_candidate_and_revision_audit(tmp_path, original):

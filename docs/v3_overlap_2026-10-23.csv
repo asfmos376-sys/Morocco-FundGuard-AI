@@ -1,0 +1,107 @@
+table,category,indicator,before,after,prior_file,prior_export_line,classification,rounding_decimals
+Actif_Net_OPCVM,Actions,Montant,69609622765.21,69609622765.2067,stat_opcvm_hebdo_ammc_23-10-2026.xls,2425,rounding,2
+Actif_Net_OPCVM,Actions,Structure (%),8.39,8.38560638159989,stat_opcvm_hebdo_ammc_23-10-2026.xls,2425,rounding,2
+Actif_Net_OPCVM,Actions,Variation hebdomadaire (%),0.25,0.247085060910754,stat_opcvm_hebdo_ammc_23-10-2026.xls,2425,rounding,2
+Actif_Net_OPCVM,Actions,Variation mensuelle (%),-5.55,-5.54877093027431,stat_opcvm_hebdo_ammc_23-10-2026.xls,2425,rounding,2
+Actif_Net_OPCVM,Actions,Variation annuelle (%),-9.85,-9.84700682937364,stat_opcvm_hebdo_ammc_23-10-2026.xls,2425,rounding,2
+Actif_Net_OPCVM,Diversifiés,Montant,106425081496.38,106425081496.382,stat_opcvm_hebdo_ammc_23-10-2026.xls,2426,rounding,2
+Actif_Net_OPCVM,Diversifiés,Structure (%),12.82,12.8206246077291,stat_opcvm_hebdo_ammc_23-10-2026.xls,2426,rounding,2
+Actif_Net_OPCVM,Diversifiés,Variation hebdomadaire (%),-0.05,-0.0482848084959378,stat_opcvm_hebdo_ammc_23-10-2026.xls,2426,rounding,2
+Actif_Net_OPCVM,Diversifiés,Variation mensuelle (%),-2.74,-2.74255654545246,stat_opcvm_hebdo_ammc_23-10-2026.xls,2426,rounding,2
+Actif_Net_OPCVM,Diversifiés,Variation annuelle (%),3.58,3.5813307892517,stat_opcvm_hebdo_ammc_23-10-2026.xls,2426,rounding,2
+Actif_Net_OPCVM,Monétaire,Montant,149649257472.8,149649257472.797,stat_opcvm_hebdo_ammc_23-10-2026.xls,2427,rounding,2
+Actif_Net_OPCVM,Monétaire,Structure (%),18.03,18.0276766144582,stat_opcvm_hebdo_ammc_23-10-2026.xls,2427,rounding,2
+Actif_Net_OPCVM,Monétaire,Variation hebdomadaire (%),2.12,2.11946683821793,stat_opcvm_hebdo_ammc_23-10-2026.xls,2427,rounding,2
+Actif_Net_OPCVM,Monétaire,Variation mensuelle (%),5.64,5.63922154611705,stat_opcvm_hebdo_ammc_23-10-2026.xls,2427,rounding,2
+Actif_Net_OPCVM,Monétaire,Variation annuelle (%),35.92,35.9209309110946,stat_opcvm_hebdo_ammc_23-10-2026.xls,2427,rounding,2
+Actif_Net_OPCVM,Obligations CT,Montant,141049382395.37,141049382395.365,stat_opcvm_hebdo_ammc_23-10-2026.xls,2428,rounding,2
+Actif_Net_OPCVM,Obligations CT,Structure (%),16.99,16.9916823874312,stat_opcvm_hebdo_ammc_23-10-2026.xls,2428,rounding,2
+Actif_Net_OPCVM,Obligations CT,Variation hebdomadaire (%),0.41,0.414611956589578,stat_opcvm_hebdo_ammc_23-10-2026.xls,2428,rounding,2
+Actif_Net_OPCVM,Obligations CT,Variation mensuelle (%),11.76,11.7639864453482,stat_opcvm_hebdo_ammc_23-10-2026.xls,2428,rounding,2
+Actif_Net_OPCVM,Obligations CT,Variation annuelle (%),24.58,24.5842615878924,stat_opcvm_hebdo_ammc_23-10-2026.xls,2428,rounding,2
+Actif_Net_OPCVM,Obligations MLT,Montant,349065311974.17,349065311974.165,stat_opcvm_hebdo_ammc_23-10-2026.xls,2429,rounding,2
+Actif_Net_OPCVM,Obligations MLT,Structure (%),42.05,42.0505698983444,stat_opcvm_hebdo_ammc_23-10-2026.xls,2429,rounding,2
+Actif_Net_OPCVM,Obligations MLT,Variation hebdomadaire (%),-0.12,-0.11814281542329,stat_opcvm_hebdo_ammc_23-10-2026.xls,2429,rounding,2
+Actif_Net_OPCVM,Obligations MLT,Variation mensuelle (%),-1.48,-1.48117517724669,stat_opcvm_hebdo_ammc_23-10-2026.xls,2429,rounding,2
+Actif_Net_OPCVM,Obligations MLT,Variation annuelle (%),-6.41,-6.41196652262323,stat_opcvm_hebdo_ammc_23-10-2026.xls,2429,rounding,2
+Actif_Net_OPCVM,Contractuel,Structure (%),1.72,1.72384011043725,stat_opcvm_hebdo_ammc_23-10-2026.xls,2430,rounding,2
+Actif_Net_OPCVM,Contractuel,Variation hebdomadaire (%),4.81,4.81344454425689,stat_opcvm_hebdo_ammc_23-10-2026.xls,2430,rounding,2
+Actif_Net_OPCVM,Contractuel,Variation mensuelle (%),-3.89,-3.88707035250713,stat_opcvm_hebdo_ammc_23-10-2026.xls,2430,rounding,2
+Actif_Net_OPCVM,Contractuel,Variation annuelle (%),62.59,62.5915470459978,stat_opcvm_hebdo_ammc_23-10-2026.xls,2430,rounding,2
+Actif_Net_OPCVM,TOTAL,Montant,830108397622.24,830108397622.2356,stat_opcvm_hebdo_ammc_23-10-2026.xls,2431,rounding,2
+Actif_Net_OPCVM,TOTAL,Variation hebdomadaire (%),0.49,0.49061649381045336,stat_opcvm_hebdo_ammc_23-10-2026.xls,2431,rounding,2
+Actif_Net_OPCVM,TOTAL,Variation mensuelle (%),1.21,1.2092143930531656,stat_opcvm_hebdo_ammc_23-10-2026.xls,2431,rounding,2
+Actif_Net_OPCVM,TOTAL,Variation annuelle (%),5.74,5.738719094354719,stat_opcvm_hebdo_ammc_23-10-2026.xls,2431,rounding,2
+Indices_Performance,Actions,Indice,923.87,923.8719434437915,stat_opcvm_hebdo_ammc_23-10-2026.xls,2437,rounding,2
+Indices_Performance,Actions,Variation hebdomadaire (%),0.28,0.2836161599370339,stat_opcvm_hebdo_ammc_23-10-2026.xls,2437,rounding,2
+Indices_Performance,Actions,Variation mensuelle (%),-4.46,-4.457607716830952,stat_opcvm_hebdo_ammc_23-10-2026.xls,2437,rounding,2
+Indices_Performance,Actions,Variation annuelle (%),-8.67,-8.665400948915165,stat_opcvm_hebdo_ammc_23-10-2026.xls,2437,rounding,2
+Indices_Performance,Diversifiés,Indice,661.36,661.3638040609517,stat_opcvm_hebdo_ammc_23-10-2026.xls,2438,rounding,2
+Indices_Performance,Diversifiés,Variation hebdomadaire (%),-0.12,-0.12124189563627763,stat_opcvm_hebdo_ammc_23-10-2026.xls,2438,rounding,2
+Indices_Performance,Diversifiés,Variation mensuelle (%),-2.63,-2.6277461885872153,stat_opcvm_hebdo_ammc_23-10-2026.xls,2438,rounding,2
+Indices_Performance,Diversifiés,Variation annuelle (%),-4.98,-4.976272728454586,stat_opcvm_hebdo_ammc_23-10-2026.xls,2438,rounding,2
+Indices_Performance,Monétaire,Indice,180.06,180.05783140228039,stat_opcvm_hebdo_ammc_23-10-2026.xls,2439,rounding,2
+Indices_Performance,Monétaire,Variation hebdomadaire (%),0.03,0.03298267274991593,stat_opcvm_hebdo_ammc_23-10-2026.xls,2439,rounding,2
+Indices_Performance,Monétaire,Variation mensuelle (%),0.18,0.1795715030620722,stat_opcvm_hebdo_ammc_23-10-2026.xls,2439,rounding,2
+Indices_Performance,Monétaire,Variation annuelle (%),1.98,1.9836998088353173,stat_opcvm_hebdo_ammc_23-10-2026.xls,2439,rounding,2
+Indices_Performance,Obligations CT,Indice,194.57,194.56987598076148,stat_opcvm_hebdo_ammc_23-10-2026.xls,2440,rounding,2
+Indices_Performance,Obligations CT,Variation hebdomadaire (%),0.02,0.024189441460269936,stat_opcvm_hebdo_ammc_23-10-2026.xls,2440,rounding,2
+Indices_Performance,Obligations CT,Variation mensuelle (%),0.17,0.16752038925520765,stat_opcvm_hebdo_ammc_23-10-2026.xls,2440,rounding,2
+Indices_Performance,Obligations CT,Variation annuelle (%),2.17,2.16922044074897,stat_opcvm_hebdo_ammc_23-10-2026.xls,2440,rounding,2
+Indices_Performance,Obligations MLT,Indice,238.58,238.5773002593597,stat_opcvm_hebdo_ammc_23-10-2026.xls,2441,rounding,2
+Indices_Performance,Obligations MLT,Variation hebdomadaire (%),-0.22,-0.22132584416094028,stat_opcvm_hebdo_ammc_23-10-2026.xls,2441,rounding,2
+Indices_Performance,Obligations MLT,Variation mensuelle (%),-0.92,-0.9208184458420098,stat_opcvm_hebdo_ammc_23-10-2026.xls,2441,rounding,2
+Indices_Performance,Obligations MLT,Variation annuelle (%),-1.77,-1.770626943982841,stat_opcvm_hebdo_ammc_23-10-2026.xls,2441,rounding,2
+Actif_Categorie_Valeurs,Valeurs cotées (VC),Montant,108699774717.0,108699774716.91,stat_opcvm_hebdo_ammc_23-10-2026.xls,2449,rounding,0
+Actif_Categorie_Valeurs,Valeurs cotées (VC),Structure (%),12.77,12.7666583141061,stat_opcvm_hebdo_ammc_23-10-2026.xls,2449,rounding,2
+Actif_Categorie_Valeurs,Valeurs cotées (VC),Variation hebdomadaire (%),0.17,0.171280914071058,stat_opcvm_hebdo_ammc_23-10-2026.xls,2449,rounding,2
+Actif_Categorie_Valeurs,Valeurs cotées (VC),Variation mensuelle (%),-5.38,-5.37769814123381,stat_opcvm_hebdo_ammc_23-10-2026.xls,2449,rounding,2
+Actif_Categorie_Valeurs,Valeurs cotées (VC),Variation annuelle (%),-9.93,-9.93467245291368,stat_opcvm_hebdo_ammc_23-10-2026.xls,2449,rounding,2
+Actif_Categorie_Valeurs,VC Actions,Montant,106060859240.0,106060859239.7,stat_opcvm_hebdo_ammc_23-10-2026.xls,2450,rounding,0
+Actif_Categorie_Valeurs,VC Actions,Structure (%),12.46,12.4567208528272,stat_opcvm_hebdo_ammc_23-10-2026.xls,2450,rounding,2
+Actif_Categorie_Valeurs,VC Actions,Variation hebdomadaire (%),0.19,0.186936888455818,stat_opcvm_hebdo_ammc_23-10-2026.xls,2450,rounding,2
+Actif_Categorie_Valeurs,VC Actions,Variation mensuelle (%),-5.39,-5.39101955363958,stat_opcvm_hebdo_ammc_23-10-2026.xls,2450,rounding,2
+Actif_Categorie_Valeurs,VC Actions,Variation annuelle (%),-9.8,-9.80316839724571,stat_opcvm_hebdo_ammc_23-10-2026.xls,2450,rounding,2
+Actif_Categorie_Valeurs,VC Obligations privées,Montant,2638915477.0,2638915477.21,stat_opcvm_hebdo_ammc_23-10-2026.xls,2451,rounding,0
+Actif_Categorie_Valeurs,VC Obligations privées,Structure (%),0.31,0.309937461278889,stat_opcvm_hebdo_ammc_23-10-2026.xls,2451,rounding,2
+Actif_Categorie_Valeurs,VC Obligations privées,Variation hebdomadaire (%),-0.45,-0.453924610419597,stat_opcvm_hebdo_ammc_23-10-2026.xls,2451,rounding,2
+Actif_Categorie_Valeurs,VC Obligations privées,Variation mensuelle (%),-4.84,-4.83917325393455,stat_opcvm_hebdo_ammc_23-10-2026.xls,2451,rounding,2
+Actif_Categorie_Valeurs,VC Obligations privées,Variation annuelle (%),-14.92,-14.9201226366476,stat_opcvm_hebdo_ammc_23-10-2026.xls,2451,rounding,2
+Actif_Categorie_Valeurs,Valeurs non cotées (VNC),Montant,660825105868.0,660825105868.249,stat_opcvm_hebdo_ammc_23-10-2026.xls,2453,rounding,0
+Actif_Categorie_Valeurs,Valeurs non cotées (VNC),Structure (%),77.61,77.6131169910372,stat_opcvm_hebdo_ammc_23-10-2026.xls,2453,rounding,2
+Actif_Categorie_Valeurs,Valeurs non cotées (VNC),Variation hebdomadaire (%),-0.78,-0.778818406377947,stat_opcvm_hebdo_ammc_23-10-2026.xls,2453,rounding,2
+Actif_Categorie_Valeurs,Valeurs non cotées (VNC),Variation mensuelle (%),0.31,0.309464250765893,stat_opcvm_hebdo_ammc_23-10-2026.xls,2453,rounding,2
+Actif_Categorie_Valeurs,Valeurs non cotées (VNC),Variation annuelle (%),1.87,1.87273592592714,stat_opcvm_hebdo_ammc_23-10-2026.xls,2453,rounding,2
+Actif_Categorie_Valeurs,VNC Actions,Montant,387651685.0,387651684.93,stat_opcvm_hebdo_ammc_23-10-2026.xls,2454,rounding,0
+Actif_Categorie_Valeurs,VNC Actions,Structure (%),0.05,0.0455292259738136,stat_opcvm_hebdo_ammc_23-10-2026.xls,2454,rounding,2
+Actif_Categorie_Valeurs,VNC Actions,Variation mensuelle (%),-44.71,-44.7054526079076,stat_opcvm_hebdo_ammc_23-10-2026.xls,2454,rounding,2
+Actif_Categorie_Valeurs,VNC Actions,Variation annuelle (%),-44.74,-44.736954801589,stat_opcvm_hebdo_ammc_23-10-2026.xls,2454,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations privées,Montant,155166731592.0,155166731591.688,stat_opcvm_hebdo_ammc_23-10-2026.xls,2455,rounding,0
+Actif_Categorie_Valeurs,VNC Obligations privées,Structure (%),18.22,18.2241467298968,stat_opcvm_hebdo_ammc_23-10-2026.xls,2455,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations privées,Variation hebdomadaire (%),-0.12,-0.124558822035451,stat_opcvm_hebdo_ammc_23-10-2026.xls,2455,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations privées,Variation mensuelle (%),-0.35,-0.35135954084733,stat_opcvm_hebdo_ammc_23-10-2026.xls,2455,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations privées,Variation annuelle (%),8.67,8.67453351037894,stat_opcvm_hebdo_ammc_23-10-2026.xls,2455,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations émises ou garanties par l'état,Montant,339096722742.0,339096722742.467,stat_opcvm_hebdo_ammc_23-10-2026.xls,2456,rounding,0
+Actif_Categorie_Valeurs,VNC Obligations émises ou garanties par l'état,Structure (%),39.83,39.8265038355482,stat_opcvm_hebdo_ammc_23-10-2026.xls,2456,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations émises ou garanties par l'état,Variation hebdomadaire (%),-0.84,-0.835838494810273,stat_opcvm_hebdo_ammc_23-10-2026.xls,2456,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations émises ou garanties par l'état,Variation mensuelle (%),-1.5,-1.49689905842872,stat_opcvm_hebdo_ammc_23-10-2026.xls,2456,rounding,2
+Actif_Categorie_Valeurs,VNC Obligations émises ou garanties par l'état,Variation annuelle (%),-5.98,-5.98451426125545,stat_opcvm_hebdo_ammc_23-10-2026.xls,2456,rounding,2
+Actif_Categorie_Valeurs,VNC Titres de créance négociables,Montant,98529599555.0,98529599554.6148,stat_opcvm_hebdo_ammc_23-10-2026.xls,2457,rounding,0
+Actif_Categorie_Valeurs,VNC Titres de créance négociables,Structure (%),11.57,11.5721834255447,stat_opcvm_hebdo_ammc_23-10-2026.xls,2457,rounding,2
+Actif_Categorie_Valeurs,VNC Titres de créance négociables,Variation hebdomadaire (%),-2.92,-2.9153619115192,stat_opcvm_hebdo_ammc_23-10-2026.xls,2457,rounding,2
+Actif_Categorie_Valeurs,VNC Titres de créance négociables,Variation mensuelle (%),2.04,2.03808468019182,stat_opcvm_hebdo_ammc_23-10-2026.xls,2457,rounding,2
+Actif_Categorie_Valeurs,VNC Titres de créance négociables,Variation annuelle (%),17.63,17.6341080202046,stat_opcvm_hebdo_ammc_23-10-2026.xls,2457,rounding,2
+Actif_Categorie_Valeurs,VNC Titres d'OPCVM,Montant,67644400295.0,67644400294.55,stat_opcvm_hebdo_ammc_23-10-2026.xls,2458,rounding,0
+Actif_Categorie_Valeurs,VNC Titres d'OPCVM,Structure (%),7.94,7.94475377407375,stat_opcvm_hebdo_ammc_23-10-2026.xls,2458,rounding,2
+Actif_Categorie_Valeurs,VNC Titres d'OPCVM,Variation hebdomadaire (%),1.23,1.23229794079156,stat_opcvm_hebdo_ammc_23-10-2026.xls,2458,rounding,2
+Actif_Categorie_Valeurs,VNC Titres d'OPCVM,Variation mensuelle (%),9.88,9.88351898231468,stat_opcvm_hebdo_ammc_23-10-2026.xls,2458,rounding,2
+Actif_Categorie_Valeurs,VNC Titres d'OPCVM,Variation annuelle (%),11.34,11.342683346961,stat_opcvm_hebdo_ammc_23-10-2026.xls,2458,rounding,2
+Actif_Categorie_Valeurs,Autres éléments d'Actif,Montant,81909943176.0,81909943176.089,stat_opcvm_hebdo_ammc_23-10-2026.xls,2459,rounding,0
+Actif_Categorie_Valeurs,Autres éléments d'Actif,Structure (%),9.62,9.62022469485667,stat_opcvm_hebdo_ammc_23-10-2026.xls,2459,rounding,2
+Actif_Categorie_Valeurs,Autres éléments d'Actif,Variation hebdomadaire (%),7.95,7.95464174091447,stat_opcvm_hebdo_ammc_23-10-2026.xls,2459,rounding,2
+Actif_Categorie_Valeurs,Autres éléments d'Actif,Variation mensuelle (%),2.72,2.72001442465112,stat_opcvm_hebdo_ammc_23-10-2026.xls,2459,rounding,2
+Actif_Categorie_Valeurs,Autres éléments d'Actif,Variation annuelle (%),16.39,16.3912655128329,stat_opcvm_hebdo_ammc_23-10-2026.xls,2459,rounding,2
+Actif_Categorie_Valeurs,Actif total,Montant,851434823761.0,851434823761.249,stat_opcvm_hebdo_ammc_23-10-2026.xls,2460,rounding,0
+Actif_Categorie_Valeurs,Actif total,Variation hebdomadaire (%),0.12,0.121633958162695,stat_opcvm_hebdo_ammc_23-10-2026.xls,2460,rounding,2
+Actif_Categorie_Valeurs,Actif total,Variation mensuelle (%),-0.23,-0.230850905900483,stat_opcvm_hebdo_ammc_23-10-2026.xls,2460,rounding,2
+Actif_Categorie_Valeurs,Actif total,Variation annuelle (%),1.39,1.39247060089019,stat_opcvm_hebdo_ammc_23-10-2026.xls,2460,rounding,2
