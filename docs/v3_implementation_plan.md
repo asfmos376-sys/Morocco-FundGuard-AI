@@ -8,4 +8,6 @@
 | D | Verify official endpoints and release formats. Stage downloads, validate in isolation, publish atomically, add optional manual workflow, CI and security tests. Benchmark startup, parsing, scoring and reports. | A bad source or interruption preserves the prior release. Scheduled updates stay disabled until verified. Linux and Windows checks report actual timings and results. |
 | E | Evaluate optional authorization and user preferences after the mandatory stages. | The public demo runs without credentials or mandatory storage. Any write actions enforce authorization on the server. |
 
+The final checkpoint adds an independently verified local weekly promotion and rollback path. Consult [progress](v3_progress.md) for remaining environment and product acceptance checks.
+
 Retain the existing modular monolith and pinned XAI dependencies. Normalized CSVs are an appropriate initial storage choice because the local canonical monthly file contains 25,843 observations and already feeds the validated registry. Revisit Parquet or DuckDB only if measured scale warrants another format. Risks include unknown upstream publication dates, overlapping aggregates, non-exhaustive financial subtotals, missing cash-flow interval definitions, API quotas, untracked source artifacts and Streamlit session lifetime.

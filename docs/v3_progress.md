@@ -49,12 +49,21 @@ The [production guide](v3_production.md) documents the actual environment checks
 
 Stage D regression: **171 passed, 0 failed, 0 skipped in 173.50 seconds**, including protected file hashes, original workbook hashes, and Explainable AI exports. No jobs, updates, pushes, or deployments were triggered. Stage E was deferred until the mandatory work is complete.
 
-## Continue from this checkpoint
+## Final-completion verification checkpoint
 
-1. **Next implementation task:** obtain representative AMMC raw XLS and XLSX attachments from the verified index, identify their exact sheet and row mappings, and add fixture-backed normalizers that emit the four validated weekly table schemas. Test missing values, units, report/publication date differences and duplicate releases. Keep outputs versioned and separate. Wire explicit promotion with validated reconciliation and rollback before enabling any schedule.
-2. Verify the Bank Al-Maghrib portal resource endpoints and download contract for the four monthly populations. Extend the independent parser for documented merged headers, French month names and decimal text. Add versioning, authorized promotion, failure notifications and an optional scheduled trigger only after successful source and schema verification.
-3. Run clean Python 3.11 Windows and Ubuntu installs and CI, benchmark browser startup and process RSS on the same configurations, and smoke-test Streamlit Community Cloud during authorized deployment. Review package advisories and the complete Git secret history separately.
-4. Complete legacy-screen French/English localization outside Explainable AI, mobile browser verification, category/data search beyond module routing, and deeper hand-offs from risk signals into investigations. Extend real in-app monitoring events after verified data updates.
-5. Revisit optional watchlists, durable saved scenarios/report history, dashboard preferences and authorization after the mandatory milestones. Preserve the public, credential-free core.
+The baseline reproduced **171 passing tests**. The official XLS and XLSX samples both yielded 31 category-metric rows and 136 audited measurements. Cross-referencing the 2,601 raw export rows against the 1,364 financial records identified 1,144 raw metric lines and no broken references. The October 23 overlap differs in 106 fields from the consolidated export, including precision differences. The November 13 attachment adds 31 records. The sample-based promotion and rollback test advanced the active date in an isolated directory to November 13, then restored November 9.
 
-Local run: `python -m streamlit run app.py`. Regression command: `python -B -m pytest -q -p no:cacheprovider`. Monthly tabs depend on the local canonical CSV and, for anomaly scoring, the revision ledger.
+New modules: `src/ammc_weekly.py` and `src/weekly_publication.py`. App data routing, tool and stress provenance, the official downloader, manual workflow, and dependency declaration were updated. Tests were added for both the weekly lifecycle and four-language financial question evidence. [Architecture](v3_architecture.md), [weekly mapping and operations](v3_weekly_ingestion.md), and [AI tool verification](v3_ai_verification.md) document the technical contracts. The protected source, workbook hash manifest and dependency pins were retained.
+
+Fresh Windows Python 3.11.9 resolved Pillow 12.3.0 and passed `pip check`. The live AMMC downloader verified the site through the OS certificate store and built an unapproved 1,395-record candidate from the three default workflow attachments. October 30 and November 9 were duplicate overlaps. November 13 was new. No workspace snapshot was promoted. The previous virtual environment and the global interpreter were left in place. Ubuntu and Community Cloud have not been run here.
+
+Final isolated Windows regression: **181 passed, zero failures and zero skips in 69.76 seconds**. The suite verified Explainable AI wiring, dependency pins and exports, all nine original workbook hashes, application startup, the approved weekly lifecycle and multilingual FundCopilot evidence.
+
+## Remaining acceptance checks
+
+- **Next production task:** run the Windows/Ubuntu CI workflow after an authorized push, then verify a durable snapshot transport and operator approval on the existing Streamlit Cloud deployment. Runtime currently reads local approved snapshots only. No schedule is enabled.
+- Verify wider AMMC layout variation and extract official publication timestamps before relying on them. The Bank Al-Maghrib portal ingestion adapter remains separate and incomplete.
+- Complete localization of unprotected legacy screens and perform desktop, tablet and mobile browser acceptance. AppTest only verifies Streamlit interaction, not browser layout. Full live Gemini and external integration tests were not run.
+- Optional watchlists, durable report history and authentication remain deferred pending mandatory acceptance.
+
+Local run: `python -m streamlit run app.py`. Regression command: `python -B -m pytest -q -p no:cacheprovider`. The monthly datasets remain separate.

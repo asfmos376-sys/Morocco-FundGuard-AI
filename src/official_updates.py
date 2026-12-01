@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import BadZipFile, ZipFile
@@ -53,10 +54,10 @@ def discover(html):
 
 
 def _download(client, url):
-    with client.stream("GET", url) as response:
+    with client.stream("GET", url, follow_redirects=False, headers={"Accept-Encoding": "identity"}) as response:
         response.raise_for_status()
         content = bytearray()
-        for chunk in response.iter_bytes():
+        for chunk in response.iter_bytes(chunk_size=65536):
             content.extend(chunk)
             if len(content) > LIMIT:
                 raise UpdateError("The official response exceeded the staging size limit.")
@@ -131,7 +132,8 @@ def main():
     parser.add_argument("--limit", type=int, default=3)
     args = parser.parse_args()
     try:
-        with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as client:
+        with httpx.Client(timeout=10, follow_redirects=False, trust_env=False,
+                          verify=ssl.create_default_context()) as client:
             result = stage(client, ROOT, args.limit)
     except (httpx.HTTPError, OSError, ValueError):
         parser.exit(1, "Could not stage official attachments. The previous manifest remains available.\n")

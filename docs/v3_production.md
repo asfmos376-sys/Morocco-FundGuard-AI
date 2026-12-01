@@ -13,7 +13,7 @@ python -m streamlit run app.py
 
 The CI workflow is read-only with respect to GitHub repository contents. It runs dependency resolution, package checks, regression tests, financial fixture checks and the Explainable AI and workbook hash tests on Windows and Ubuntu. It needs no model credentials. No CI run or Cloud deployment has been initiated from this checkout.
 
-The shared Windows environment currently reports Pillow 13.0.0, which falls outside Streamlit's declared `>=7.1.0,<13` range. It also reports a stale Pillow 12.3 metadata entry. Leave the shared environment alone and verify fresh resolution through CI or an isolated environment. Local app tests in the shared environment do not establish Linux or Cloud compatibility.
+The shared Windows environment reported Pillow 13.0.0 and stale metadata, which caused its dependency check to fail. A fresh isolated Windows Python 3.11.9 environment resolved Pillow 12.3.0 and passed `pip check`. No global package or protected dependency pin was changed. Ubuntu and Community Cloud execution have not been verified; Windows reports that WSL is not installed.
 
 ## AI and performance boundaries
 
@@ -33,4 +33,4 @@ python -B -m src.official_updates --limit 3
 
 The AMMC adapter restricts discovery to recognized weekly attachments on the same HTTPS host, caps streamed bytes, checks basic XLS or XLSX container structure, and stages SHA-256-addressed files separately under `.updates/ammc/`. It commits the batch manifest atomically after successful staging. A failed fetch or invalid attachment leaves the last successful manifest available. The workflow stages candidates and publishes an Actions artifact for review.
 
-The application does not read these candidates. The staging step does not validate financial sheet mappings, measurement periods or normalization and has no promotion path. Scheduling remains disabled. Before enabling updates, obtain representative official XLS and XLSX files, verify mappings into the four validated financial tables, retain publication provenance, add release comparison and rollback tests, and choose a separately versioned candidate dataset for explicit promotion.
+The manual workflow now also builds an immutable, reconciled candidate. An authorized operator can review its audit, approve a snapshot ID and roll back as described in the [weekly operations guide](v3_weekly_ingestion.md). Raw XLS and XLSX samples were verified locally. Scheduling remains disabled. Publication-date extraction and a durable Cloud distribution design remain open.

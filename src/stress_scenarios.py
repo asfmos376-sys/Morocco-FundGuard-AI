@@ -199,7 +199,8 @@ def get_baseline(case, tables, monthly):
         ):
             raise StressError("Redemption requires positive published net assets and source provenance.")
         source = {"source_file": str(row[PROVENANCE[2]]), "source_row": str(row[PROVENANCE[3]]),
-                  "source_sheet": ASSETS, "source_date": case.baseline_date, "source_repository": WORKBOOK.name}
+                  "source_sheet": ASSETS, "source_date": case.baseline_date,
+                  "source_repository": frame.attrs.get("source_repository", WORKBOOK.name)}
         return StressBaseline(case, SCALE, (("net_assets", float(row[AMOUNT])),),
                               float(row[AMOUNT]), (source,), "published_net_assets")
 

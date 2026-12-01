@@ -279,4 +279,7 @@ Intelligence** to inspect trends, exposure, flows and correlations, and **Risk
 Command Center** for evidence-backed weekly or monthly signal review. See the
 [V3 production guide](docs/v3_production.md) for CI, local verification and
 manual official-data staging, and the [five-minute demo](docs/v3_demonstration.md)
-for an end-to-end walkthrough.
+for an end-to-end walkthrough. See the [weekly ingestion and data dictionary](docs/v3_weekly_ingestion.md)
+for source mapping, row-count reconciliation, approved promotion and rollback. The
+[V3 architecture and user guide](docs/v3_architecture.md) describes which views read
+an approved weekly snapshot.

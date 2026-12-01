@@ -12,6 +12,11 @@ Use the checked-out datasets. Keep Gemini disabled to demonstrate the determinis
 | 3:25–4:15 | In Scenario Studio, configure a monthly Actions baseline for 2026-08-01 and a direct equity valuation shock of −15%. Review, confirm, then download the hypothetical result. |
 | 4:15–5:00 | In Financial Reports, choose monthly Actions with August 2026 inside the reporting period. Include the confirmed stress scenario. Export PDF, CSV and JSON. Trace one report entry through its evidence ID to the workbook sheet and cell. |
 
+## Optional operator demonstration
+
+Use an isolated review directory to demonstrate [weekly release reconciliation and rollback](v3_weekly_ingestion.md).
+Show the difference between the 2,601 raw export lines and the 1,364 baseline financial records before opening the release audit.
+
 ## Verification commands
 
 `python -m pip install -r requirements-dev.txt`

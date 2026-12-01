@@ -26,6 +26,7 @@ from src.smartflow import render_smartflow
 from src.stress_view import render_stress_tests
 from src.xai_view import render_explainability
 from src.validation import CATEGORY, DATE
+from src.weekly_publication import approved_tables
 
 PALETTE = ["#087e78", "#294d89", "#c26d2a", "#794d9c", "#b43c5b", "#47742f"]
 SOURCE_SCALE = "Original workbook scale (currency unspecified)"
@@ -115,6 +116,7 @@ def main():
         st.error(f"Unable to load the consolidated workbook. {error}")
         return
 
+    v3_tables, weekly_version, weekly_notice = approved_tables(tables)
     assets = tables[ASSETS]
     dates = assets[DATE]
     start, end = dates.min().date(), dates.max().date()
@@ -250,7 +252,7 @@ def main():
         else:
             render_explainability(**context)
     with copilot:
-        render_fundcopilot(tables)
+        render_fundcopilot(v3_tables)
     with predictive:
         render_predictive_analytics(assets)
     with radar:
@@ -261,23 +263,27 @@ def main():
         render_forecast_lab(assets)
     with scenario_studio:
         render_scenario_studio(assets)
-        render_stress_tests(tables, load_monthly())
+        render_stress_tests(v3_tables, load_monthly())
     with historical_anomaly:
         render_historical_anomalies()
     with financial_reports:
-        render_financial_report(tables, load_monthly())
+        render_financial_report(v3_tables, load_monthly())
     with quality:
-        render_data_quality(tables)
+        if weekly_version:
+            st.caption(f"Approved V3 weekly snapshot · {weekly_version}")
+        if weekly_notice:
+            st.warning(weekly_notice)
+        render_data_quality(v3_tables)
     with intelligence:
-        render_market_intelligence(tables, load_monthly())
+        render_market_intelligence(v3_tables, load_monthly())
     with command:
-        render_risk_command(tables, load_monthly())
+        render_risk_command(v3_tables, load_monthly())
     if executive.open:
         with executive:
-            render_executive(tables, load_monthly())
+            render_executive(v3_tables, load_monthly())
     if notifications.open:
         with notifications:
-            render_notifications(tables, load_monthly())
+            render_notifications(v3_tables, load_monthly())
 
 
 main()

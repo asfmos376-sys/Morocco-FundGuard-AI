@@ -265,7 +265,7 @@ class FinancialTools:
             "scope": data[CATEGORY].map(lambda item: "aggregate" if item == "TOTAL" else "subgroup"),
             "unit": unit, "currency": "", "source_file": data["Fichier d’origine"],
             "source_sheet": sheet, "source_row": data["Ligne export"], "source_date": data[DATE].dt.strftime("%Y-%m-%d"),
-            "parent_indicator": "", "source_repository": WORKBOOK.name,
+            "parent_indicator": "", "source_repository": data.attrs.get("source_repository", WORKBOOK.name),
             "redemption_row": data["Ligne rachats"] if field in (REDS, NET_FLOW) else None,
         })
 
