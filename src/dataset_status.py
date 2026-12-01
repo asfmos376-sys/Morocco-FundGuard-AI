@@ -4,6 +4,7 @@ from hashlib import sha256
 import pandas as pd
 import streamlit as st
 
+from src.branding import date_label
 from src.copilot_tools import HISTORY
 from src.data_loader import ASSETS, WORKBOOK
 from src.validation import DATE
@@ -47,4 +48,4 @@ def describe(status, french=False):
     release = status["version"] or "—"
     return (f"{frequency[status['frequency']][french]} · {publication[status['status']][french]} · "
             f"{status['source']} · Version {release[:12]} · "
-            f"{'Dernière observation' if french else 'Latest observation'} {status['observation'] or '—'}")
+            f"{'Dernière observation' if french else 'Latest observation'} {date_label(status['observation'], french=french)}")

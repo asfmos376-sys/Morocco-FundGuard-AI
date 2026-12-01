@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.anomalies import (
     ANOMALY, CENTER, HISTORY, MAD, OBSERVED, SCORE, STATUS,
@@ -101,28 +101,27 @@ def test_all_workbook_alerts_have_exact_prior_baselines(metric, expected):
 
 
 def test_explanation_tab_language_and_alert_selection():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Explainable AI")
     assert not app.exception
-    assert next(tab for tab in app.tabs if tab.label == "Explainable AI").label == "Explainable AI"
-    tab = next(tab for tab in app.tabs if tab.label == "Explainable AI")
-    assert len(tab.selectbox[0].options) == 7
-    tab.selectbox[0].select_index(1)
+    tab = app.main
+    assert len(next(widget for widget in tab.selectbox if widget.label == "SmartFlow alert").options) == 7
+    next(widget for widget in tab.selectbox if widget.label == "SmartFlow alert").select_index(1)
     tab.radio[0].set_value("Français")
     app.run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Explainable AI")
-    selected = tab.selectbox[0].options[1]
-    evidence = tab.dataframe[0].value.set_index("Field")["Value"]
+    tab = app.main
+    selected = next(widget for widget in tab.selectbox if widget.label == "SmartFlow alert").options[1]
+    evidence = next(frame.value for frame in tab.dataframe if list(frame.value.columns) == ["Field", "Value"]).set_index("Field")["Value"]
     assert evidence["Date du rapport"] in selected
     assert evidence["Catégorie"] in selected
     assert tab.get("plotly_chart") and tab.get("download_button")
     assert any("a signalé" in item.value for item in tab.markdown)
 
-    smartflow = next(tab for tab in app.tabs if tab.label == "SmartFlow")
+    smartflow = app.main
     next(widget for widget in smartflow.multiselect if widget.label == "SmartFlow categories").set_value([])
     app.run(timeout=30)
     assert not app.exception
-    assert any("No detected alerts" in item.value for item in next(tab for tab in app.tabs if tab.label == "Explainable AI").info)
+    assert any("No detected alerts" in item.value for item in app.main.info)
 
 
 @pytest.mark.parametrize(("metric", "prior", "score", "history", "january_history"), [
@@ -171,17 +170,17 @@ def test_filtered_april_alert_shows_january_context_and_exports_txt(monkeypatch)
         return download_button(label, data, *args, **kwargs)
 
     monkeypatch.setattr(st, "download_button", capture_download)
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
-    smartflow = next(tab for tab in app.tabs if tab.label == "SmartFlow")
+    app = open_view("Explainable AI")
+    smartflow = app.main
     smartflow.date_input[0].set_value((date(2026, 4, 24), date(2026, 4, 24)))
     next(w for w in smartflow.multiselect if w.label == "SmartFlow categories").set_value(
         ["Obligations CT"]
     )
     app.run(timeout=30)
     assert not app.exception
-    xai = next(tab for tab in app.tabs if tab.label == "Explainable AI")
-    assert len(xai.selectbox[0].options) == 1
-    assert "2026-04-24 · Obligations CT" in xai.selectbox[0].options[0]
+    xai = app.main
+    assert len(next(widget for widget in xai.selectbox if widget.label == "SmartFlow alert").options) == 1
+    assert "2026-04-24 · Obligations CT" in next(widget for widget in xai.selectbox if widget.label == "SmartFlow alert").options[0]
     assert any("29.859%" in message.value and "0 of 8" in message.value for message in xai.info)
     data, name = downloads["Download explanation (TXT)"]
     assert name.endswith("2026-04-24-alert.txt")

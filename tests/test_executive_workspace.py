@@ -23,15 +23,16 @@ def test_navigation_and_notification_session_state():
     app.session_state[WORKSPACE_TAB] = "Executive Dashboard"
     app.run(timeout=30)
     assert not app.exception
-    executive = next(tab for tab in app.tabs if tab.label == "Executive Dashboard")
+    executive = app.main
     assert executive.get("plotly_chart")
-    next(item for item in executive.radio if item.label.startswith("Workspace language")).set_value("Français").run(timeout=30)
+    app.sidebar.radio(key="workspace-language").set_value("English").run(timeout=30)
+    app.sidebar.radio(key="workspace-language").set_value("Français").run(timeout=30)
     assert app.session_state["workspace-ui-language"] == "Français"
-    executive = next(tab for tab in app.tabs if tab.label == "Executive Dashboard")
-    executive.text_input[0].set_value("Notifications").run(timeout=30)
-    executive = next(tab for tab in app.tabs if tab.label == "Executive Dashboard")
-    next(button for button in executive.button if button.label == "Notifications").click().run(timeout=30)
+    executive = app.main
+    app.sidebar.text_input[0].set_value("Notifications").run(timeout=30)
+    executive = app.main
+    next(button for button in app.sidebar.button if button.key == "exec-search-Notifications").click().run(timeout=30)
     assert not app.exception and app.session_state[WORKSPACE_TAB] == "Notifications"
-    inbox = next(tab for tab in app.tabs if tab.label == "Notifications")
+    inbox = app.main
     next(button for button in inbox.button if button.label == "Marquer lue").click().run(timeout=30)
     assert len(app.session_state["workspace-notification-read"]) == 1

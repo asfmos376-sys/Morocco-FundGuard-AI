@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot import answer_question
 from src.copilot_gemini import GeminiConfig, checked_query, respond
@@ -132,12 +132,9 @@ def test_app_tabs_and_chat_work_without_gemini(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("GEMINI_FREE_TIER_CONFIRMED", "false")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("FundCopilot")
     assert not app.exception
-    assert [tab.label for tab in app.tabs][4:8] == [
-        "SmartFlow", "Explainable AI", "FundCopilot", "Predictive Analytics",
-    ]
-    next(tab for tab in app.tabs if tab.label == "FundCopilot").chat_input[0].set_value(
+    app.main.chat_input[0].set_value(
         "Latest net assets Actions"
     ).run(timeout=30)
     assert not app.exception

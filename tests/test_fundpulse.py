@@ -100,19 +100,23 @@ def test_dashboard_chart_filters_and_market_scope(tables):
     from datetime import date
     from pathlib import Path
 
-    from streamlit.testing.v1 import AppTest
+    from navigation_testing import navigate, open_view
 
     def chart_traces(app):
         assert not app.exception
-        return [json.loads(chart.proto.spec)["data"] for tab in app.tabs[:4] for chart in tab.get("plotly_chart")]
+        return [json.loads(chart.proto.spec)["data"] for chart in app.main.get("plotly_chart")]
 
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    app = open_view("Overview")
     next(widget for widget in app.multiselect if widget.label == "Fund categories").set_value(
         ["Actions"]
     )
     date_filter = next(widget for widget in app.date_input if widget.label == "Report date range")
-    date_filter.set_value((date(2026, 10, 16), date(2026, 10, 25))).run()
-    market, category, share, index, flows, portfolio = chart_traces(app)
+    date_filter.set_value((date(2026, 10, 16), date(2026, 10, 25))).run(timeout=30)
+    market, category, share = chart_traces(app)
+    overview_html = [item.proto.body for item in app.main.get("html")]
+    index, = chart_traces(navigate(app, "Performance indices"))
+    flows, = chart_traces(navigate(app, "Subscriptions & redemptions"))
+    portfolio, = chart_traces(navigate(app, "Portfolio composition"))
     dates = ["2026-10-16", "2026-10-23"]
     for trace, name in zip(
         (market, category, index, flows, portfolio),
@@ -122,19 +126,20 @@ def test_dashboard_chart_filters_and_market_scope(tables):
         assert trace[0]["name"] == name
         assert [value[:10] for value in trace[0]["x"]] == dates
     assert share[0]["y"] == ["Actions"]
-    overview_html = [item.proto.body for item in app.tabs[0].get("html")]
     assert any("23 Oct 2026" in body and "Percent of published" in body for body in overview_html)
     published_total = snapshot(tables[ASSETS], dates[-1])
     amount = published_total.loc[published_total[CATEGORY].eq(TOTAL), AMOUNT].item()
     assert any(f"<dt>Market net assets</dt><dd>{amount:,.2f}</dd>" in body for body in overview_html)
 
-    app.checkbox[0].set_value(True).run()
-    assert [trace["name"] for trace in chart_traces(app)[4]] == [TOTAL]
+    navigate(app, "Subscriptions & redemptions")
+    app.main.checkbox[0].set_value(True).run(timeout=30)
+    assert [trace["name"] for trace in chart_traces(app)[0]] == [TOTAL]
 
+    navigate(app, "Overview")
     next(widget for widget in app.date_input if widget.label == "Report date range").set_value(
         (date(2026, 10, 24), date(2026, 10, 25))
     ).run()
     assert not chart_traces(app)
     assert not any("fg-v2-kpi" in item.proto.body and "<dl" in item.proto.body
-                   for item in app.tabs[0].get("html"))
-    assert any("No published market snapshot" in item.value for item in app.tabs[0].info)
+                   for item in app.main.get("html"))
+    assert any("No published market snapshot" in item.value for item in app.main.info)

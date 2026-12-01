@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.data_loader import AMOUNT, ASSETS, PROVENANCE, load_workbook
 from src.metrics import TOTAL, snapshot
@@ -87,13 +87,13 @@ def test_workbook_baseline_matches_published_totals_and_provenance():
 
 
 def test_scenario_tab_inputs_update_verified_output():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Scenario Studio")
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Scenario Studio")
+    tab = app.main
     tab.selectbox[0].select("Actions")
     tab.number_input[0].set_value(10.0).run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Scenario Studio")
+    tab = app.main
     markup = "\n".join(item.proto.body for item in tab.get("html"))
     assert "839,966,205,270.95" in markup
     assert "2026-11-09" in markup and "stat_opcvm_hebdo_ammc_09-11-2026.xlsx" in markup

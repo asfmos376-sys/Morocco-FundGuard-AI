@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import navigate, open_view
 
 from src.copilot_gemini import GeminiConfig
 from src.data_loader import ASSETS, load_workbook
@@ -119,24 +119,26 @@ def test_rate_limit_fallback(monkeypatch, evidence):
 
 def test_radar_selection_controls_french_brief_and_download(monkeypatch):
     monkeypatch.setenv("GEMINI_FREE_TIER_CONFIRMED", "false")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Risk Radar")
     assert not app.exception
-    radar = next(tab for tab in app.tabs if tab.label == "Risk Radar")
+    radar = app.main
     radar.date_input[0].set_value((date(2026, 4, 24), date(2026, 4, 24)))
     radar.multiselect[0].set_value(["Obligations CT"])
     app.run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "AI Investigation Center")
-    assert tab.label == "AI Investigation Center"
+    next(button for button in app.main.button if button.label == "Open investigation").click().run(timeout=30)
+    tab = app.main
     tab.radio[0].set_value("Français")
     tab.button[0].click().run(timeout=30)
     assert not app.exception
     brief = text_brief(app.session_state["investigation_brief"][1])
     assert "Synthèse" in brief and "2026-04-24" in brief and "Obligations CT" in brief
     assert "18.923%" in brief and "7.372" in brief and ASSETS in brief
-    assert next(tab for tab in app.tabs if tab.label == "AI Investigation Center").get("download_button")
+    assert app.main.get("download_button")
 
-    radar = next(tab for tab in app.tabs if tab.label == "Risk Radar")
+    navigate(app, "Risk Radar")
+    radar = app.main
     radar.date_input[0].set_value((date(2026, 4, 25), date(2026, 4, 25))).run(timeout=30)
     assert not app.exception
-    assert not next(tab for tab in app.tabs if tab.label == "AI Investigation Center").get("download_button")
-    assert any("Select a category and report date" in item.value for item in next(tab for tab in app.tabs if tab.label == "AI Investigation Center").info)
+    navigate(app, "AI Investigation Center")
+    assert not app.main.get("download_button")
+    assert any("Select a category and report date" in item.value for item in app.main.info)

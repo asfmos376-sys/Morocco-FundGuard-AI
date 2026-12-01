@@ -386,7 +386,7 @@ def respond(question, tables, monthly, config=GeminiConfig(), previous=()):
     for name, args in plan[:remaining]:
         execute_step(registry, name, args, results, steps)
     if len(plan) > remaining:
-        steps.append({"tool": "FundCopilot", "status": "call_limit"})
+        steps.append({"tool": "Assistant RASSID", "status": "call_limit"})
     if len(plan) < remaining and has(text, WORDS["chart"]):
         chartable = [(key, result) for key, result in results.items() if result.rows and "value" in result.rows[0]]
         if chartable:

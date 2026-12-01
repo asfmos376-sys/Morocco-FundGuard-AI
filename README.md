@@ -1,8 +1,29 @@
-# FundPulse | Morocco FundGuard AI
+# RASSID AI · رصيد
 
-FundPulse is a Streamlit dashboard for the 2026 Moroccan OPCVM consolidated workbook. It reads the four structured metric sheets with openpyxl and Pandas. The original Excel file stays in `data/` and is opened for reading only.
+**Plateforme d’intelligence financière marocaine**
 
-## Run on Windows PowerShell
+Comprendre aujourd’hui. Anticiper demain.
+
+Le marché marocain, en un coup d’œil.
+
+![Logo RASSID AI](assets/rassid.svg)
+
+RASSID AI explore les statistiques marocaines des OPCVM à partir des tableaux hebdomadaires validés et des bilans mensuels historiques. Le français est proposé dès l’ouverture. Vous pouvez choisir l’anglais dans la rubrique **Langue** de la barre latérale.
+
+| Espace | Parcours |
+| --- | --- |
+| Tableau de bord | Actif net, variation du marché, flux nets, signaux récents et version active |
+| Intelligence financière | Marché, historique, indices, flux, portefeuilles, corrélations |
+| Risques et surveillance | Centre de surveillance, suivi des flux, anomalies et IA explicable |
+| IA et simulations | Assistant RASSID, prévisions, scénarios et tests de résistance |
+| Rapports et exports | Configuration, aperçu, PDF, CSV et justificatifs JSON |
+| Données et système | Qualité, sources, versions, réconciliation et mises à jour |
+
+Les preuves renvoient aux rapports et aux cellules d’origine. L’Assistant RASSID dispose d’un mode local et comprend les questions en français, en anglais, en arabe et en darija marocaine.
+
+[Scénario de démonstration](docs/v3_demonstration.md) · [Captures](docs/rassid-screenshots) · [Vérification](docs/v3_final_acceptance.md)
+
+## Démarrer sous Windows PowerShell
 
 From the project root, with Python 3.11 or newer installed:
 
@@ -164,7 +185,7 @@ a demo or deployment.
 | FundPulse | Market KPIs, category trends, indices, flows, portfolio composition and source CSVs |
 | SmartFlow | Category-level anomaly scores and filtered alert evidence |
 | Explainable AI | English/French statistical explanations and TXT export |
-| FundCopilot | Sourced chat answers through validated workbook queries and optional Gemini interpretation |
+| Assistant RASSID | Sourced chat answers through validated workbook queries and optional Gemini interpretation |
 | Predictive Analytics | The earlier exact-seven-day net asset experiment |
 | Risk Radar | Absolute robust z-score heatmap, original row provenance and prior baseline |
 | AI Investigation Center | An English/French investigation brief tied to the current Risk Radar selection, with TXT export |
@@ -222,7 +243,7 @@ are conditional on the entered shock and the fixed values of other categories.
   current V2 modules and that the workbook is present. Several V2 files
   were untracked at preparation time. Check the exact branch contents.
 - After an authorized deployment, open Overview and verify the workbook loads.
-  Check Explainable AI, a FundCopilot answer in workbook mode, and the V2 tabs.
+  Check Explainable AI, an Assistant RASSID answer in workbook mode, and the V2 tabs.
   Review build logs and exercise the installed app before sharing its URL.
   Local checks do not establish Cloud memory use, startup time, or Gemini
   entitlement.
@@ -243,7 +264,7 @@ and [dependency layout](https://docs.streamlit.io/deploy/streamlit-community-clo
 4. Select **Generate report**. Inspect the evidence IDs and download the PDF,
    financial tables (CSV), or full evidence package (JSON).
 
-The report workflow runs the allowlisted Python tools shared with Agentic FundCopilot.
+The report workflow runs the allowlisted Python tools shared with Assistant RASSID.
 It uses the same composition and growth calculations, historical anomaly archive,
 and confirmed stress execution engine. The report records the selected period,
 actual data coverage, generation date, tool and model configuration, and original
@@ -274,9 +295,11 @@ the local files.
 See the [repository audit](docs/v3_repository_audit.md), [implementation plan](docs/v3_implementation_plan.md)
 and [continuation checkpoint](docs/v3_progress.md).
 
-Use **Executive Dashboard** to search modules in English or French, **Market
-Intelligence** to inspect trends, exposure, flows and correlations, and **Risk
-Command Center** for evidence-backed weekly or monthly signal review. See the
+The app opens on **Executive Overview**. Use the six sidebar sections to browse
+the workspaces, or open **Search modules** to find a page in English or French.
+**Market Intelligence** covers trends, exposure, flows and correlations.
+**Risk & Monitoring** links statistical signals to their source evidence.
+See the [navigation guide](docs/v3_navigation_redesign.md) for the complete route map. See the
 [V3 production guide](docs/v3_production.md) for CI, local verification and
 manual official-data staging, and the [five-minute demo](docs/v3_demonstration.md)
 for an end-to-end walkthrough. See the [weekly ingestion and data dictionary](docs/v3_weekly_ingestion.md)

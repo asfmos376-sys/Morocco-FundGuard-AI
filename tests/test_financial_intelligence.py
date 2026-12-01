@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import navigate, open_view
 
 from src.copilot_agent import respond
 from src.copilot_tools import FinancialTools, ToolError, load_monthly
@@ -104,16 +104,17 @@ def test_report_and_agent_share_validated_analytics(tools):
 
 
 def test_market_and_risk_workflows_render():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "Market Intelligence")
+    app = open_view("Market Intelligence")
+    tab = app.main
     next(widget for widget in tab.radio if widget.label == "Financial analysis").set_value("Correlations").run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Market Intelligence")
+    tab = app.main
     assert tab.get("plotly_chart")
-    risk = next(tab for tab in app.tabs if tab.label == "Risk Command Center")
+    navigate(app, "Risk Command Center")
+    risk = app.main
     next(button for button in risk.button if button.label == "Open risk monitoring").click().run(timeout=30)
-    risk = next(tab for tab in app.tabs if tab.label == "Risk Command Center")
+    risk = app.main
     next(button for button in risk.button if button.label == "Review risk signals").click().run(timeout=30)
     assert not app.exception
-    risk = next(tab for tab in app.tabs if tab.label == "Risk Command Center")
+    risk = app.main
     assert risk.get("plotly_chart")

@@ -1,26 +1,19 @@
-# Five-minute Morocco FundGuard AI demonstration
+# Démonstration RASSID AI en cinq minutes
 
-Use the checked-out datasets. Keep Gemini disabled to demonstrate the deterministic path, or sign in with an existing authorized configuration before the session. Report periods and financial measures are independent across frequencies.
+**رصيد · Plateforme d’intelligence financière marocaine**
 
-| Time | Screen and action |
+Comprendre aujourd’hui. Anticiper demain.
+
+Le scénario utilise les jeux de données validés du dépôt. Le mode local de l’Assistant RASSID permet de réaliser la démonstration sans clé API.
+
+| Temps | Parcours et action |
 | --- | --- |
-| 0:00–0:35 | Open Executive Dashboard. Show the latest dates, the weekly market series, and the French workspace labels. Search for the Data Quality Center and open the matching module. |
-| 0:35–1:10 | In Data Quality Center, show the 1,364 weekly rows, four missing portfolio values, and 177 historical revisions. Check the original monthly workbook fingerprints and download the findings. |
-| 1:10–2:00 | Open Market Intelligence. Choose monthly correlations, Actions and Obligations, and January 2024 through August 2026. Inspect paired changes, sample counts, and the trailing correlation. Switch to weekly capital flows and point out the unspecified measurement interval. |
-| 2:00–2:50 | In Risk Command Center, review the weekly calculated signal grid. Switch to monthly Actions, review a flagged month, and open calculated feature and workbook evidence. Explain that the joint signal is retrospective and empirical. |
-| 2:50–3:25 | In FundCopilot, ask “Weekly market share of Actions” or “Show monthly indexed gross assets for Actions from 2024-01 to 2026-08”. Inspect evidence and tool results. |
-| 3:25–4:15 | In Scenario Studio, configure a monthly Actions baseline for 2026-08-01 and a direct equity valuation shock of −15%. Review, confirm, then download the hypothetical result. |
-| 4:15–5:00 | In Financial Reports, choose monthly Actions with August 2026 inside the reporting period. Include the confirmed stress scenario. Export PDF, CSV and JSON. Trace one report entry through its evidence ID to the workbook sheet and cell. |
+| 0:00–0:35 | Sur **Tableau de bord**, présenter les quatre indicateurs, la courbe d’actif net, la date d’observation et la version affichée. |
+| 0:35–1:10 | Dans **Données et système → Qualité des données**, présenter les 1 364 observations hebdomadaires du classeur d’origine, les quatre montants de portefeuille manquants et les 177 révisions mensuelles. Dans **Sources officielles**, consulter les empreintes des classeurs historiques. |
+| 1:10–2:00 | Dans **Intelligence financière → Analyse des corrélations**, choisir la fréquence mensuelle, Actions et Obligations, puis janvier 2024 à août 2026. Examiner les variations appariées et la corrélation glissante. Les flux hebdomadaires s’analysent dans **Analyse des flux**, à la date du rapport. |
+| 2:00–2:50 | Dans **Risques et surveillance → Centre de surveillance des risques**, ouvrir la surveillance hebdomadaire et examiner un signal. Dans **Détection des anomalies**, consulter un mois signalé et ses cellules sources. |
+| 2:50–3:25 | Dans **IA et simulations → Assistant RASSID**, sélectionner « Comment évolue le marché des OPCVM ? ». Examiner le graphique, les sources et les étapes d’exécution. |
+| 3:25–4:15 | Dans **IA et simulations → Tests de résistance**, sélectionner le bilan du 01/08/2026 pour les Actions. Appliquer un choc direct de valorisation de −15 % aux titres de capital, examiner puis confirmer le scénario. |
+| 4:15–5:00 | Dans **Rapports et exports → Configuration des rapports**, choisir un rapport mensuel sur les Actions couvrant août 2026. Inclure le scénario confirmé, générer le rapport, puis ouvrir **Téléchargements** pour récupérer le PDF, le CSV et les justificatifs JSON. Relier une observation à sa feuille et à sa cellule dans le classeur. |
 
-## Optional operator demonstration
-
-Use an isolated review directory to demonstrate [weekly release reconciliation and rollback](v3_weekly_ingestion.md).
-Show the difference between the 2,601 raw export lines and the 1,364 baseline financial records before opening the release audit.
-
-## Verification commands
-
-`python -m pip install -r requirements-dev.txt`
-
-`python -B -m pytest -q -p no:cacheprovider`
-
-`python -m streamlit run app.py`
+La procédure de [réconciliation et de retour à une version précédente](v3_weekly_ingestion.md) peut être présentée dans un environnement de vérification isolé.

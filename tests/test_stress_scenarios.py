@@ -4,7 +4,7 @@ from google import genai
 from google.genai import errors, types
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot_agent import confirm_stress, respond
 from src.copilot_gemini import GeminiConfig
@@ -182,17 +182,21 @@ def test_rate_shock_and_gemini_errors_fail_closed(monkeypatch, repository):
     assert "test-api-key" not in str(error.value)
 
 
-def test_streamlit_manual_proposal_requires_confirmation(monkeypatch):
+@pytest.mark.parametrize(("language", "review", "confirm"), [
+    ("English", "Review manual scenario", "Confirm and run stress test"),
+    ("Français", "Examiner le scénario manuel", "Confirmer et lancer le test de résistance"),
+])
+def test_streamlit_manual_proposal_requires_confirmation(monkeypatch, language, review, confirm):
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Stress tests", language=language)
     assert not app.exception
-    next(button for button in app.button if button.label == "Review manual scenario").click().run(timeout=30)
+    next(button for button in app.button if button.label == review).click().run(timeout=30)
     assert not app.exception
     state = app.session_state["stress_studio"]
     assert state["pending"] is not None and state["last"] is None
-    next(button for button in app.button if button.label == "Confirm and run stress test").click().run(timeout=30)
+    next(button for button in app.button if button.label == confirm).click().run(timeout=30)
     assert not app.exception
     state = app.session_state["stress_studio"]
     assert state["pending"] is None and state["last"][1][0]["portfolio_after"] is not None
-    tab = next(tab for tab in app.tabs if tab.label == "Scenario Studio")
-    assert len(tab.get("plotly_chart")) >= 2
+    tab = app.main
+    assert len(tab.get("plotly_chart")) == 1

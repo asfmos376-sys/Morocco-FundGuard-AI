@@ -3,7 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot_tools import load_monthly
 from src.data_loader import load_workbook
@@ -55,7 +55,7 @@ def test_quality_inventory_reconciles_with_local_artifacts():
 
 
 def test_quality_tab_renders_downloads():
-    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=30)
+    app = open_view("Data Quality Center")
     assert not app.exception
-    quality = next(tab for tab in app.tabs if tab.label == "Data Quality Center")
-    assert len(quality.get("download_button")) == 3
+    quality = app.main
+    assert sum(item.proto.label.startswith("Download") for item in quality.get("download_button")) == 3

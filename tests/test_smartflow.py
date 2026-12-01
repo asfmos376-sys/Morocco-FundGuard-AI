@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.anomalies import (
     ANOMALY, CENTER, HISTORY, INSUFFICIENT, MISSING, NORMAL, OBSERVED, SCORE,
@@ -68,15 +68,15 @@ def test_calculated_change_requires_exact_week_with_valid_amounts():
 
 
 def test_smartflow_filters_keep_history_outside_selected_dates():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "SmartFlow")
-    assert tab.label == "SmartFlow"
+    app = open_view("SmartFlow")
+    tab = app.main
+    assert any("SmartFlow" in item.value for item in tab.subheader)
     assert tab.metric[0].value == "7"
     tab.selectbox[0].select("Published weekly net asset change").run(timeout=30)
     assert not app.exception
-    assert next(tab for tab in app.tabs if tab.label == "SmartFlow").metric[0].value == "10"
-    next(tab for tab in app.tabs if tab.label == "SmartFlow").selectbox[0].select("Calculated seven-day net asset change").run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "SmartFlow")
+    assert app.main.metric[0].value == "10"
+    app.main.selectbox[0].select("Calculated seven-day net asset change").run(timeout=30)
+    tab = app.main
     alert = tab.dataframe[0].value.query("`Alert status` == 'Anomaly'").iloc[0]
     report_date = alert[DATE].date()
     category = alert[CATEGORY]
@@ -85,7 +85,7 @@ def test_smartflow_filters_keep_history_outside_selected_dates():
     next(widget for widget in tab.multiselect if widget.label == "Alert status").set_value([ANOMALY])
     app.run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "SmartFlow")
+    tab = app.main
     assert tab.metric[0].value == "1"
     assert tab.dataframe[0].value.iloc[0][SCORE] == alert[SCORE]
     assert any("percentage points" in element.value for element in tab.markdown)

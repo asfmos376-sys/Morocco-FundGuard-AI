@@ -5,6 +5,9 @@ from hashlib import sha256
 import pandas as pd
 import streamlit as st
 
+from src.presentation import table as display_table
+
+from src.branding import translate as tr
 from src.copilot_tools import HISTORY, load_monthly
 from src.data_loader import FIELDS, WORKBOOK
 from src.validation import CATEGORY, DATE
@@ -91,39 +94,49 @@ def _download(label, frame, filename):
                        key=f"quality-{filename}")
 
 
-def render_data_quality(tables):
-    st.subheader("Data Quality Center")
+def render_data_quality(tables, route="Data Quality Center"):
+    headings = {"Data Quality Center": tr("Data Quality Center", "Qualité des données"),
+                "Official sources": tr("Official sources", "Sources officielles"),
+                "Reconciliation": tr("Financial reconciliation", "Réconciliation financière")}
+    st.subheader(headings[route])
     monthly = load_monthly()
     if monthly is None:
-        st.info("The canonical monthly dataset is unavailable.")
+        st.info(tr("The canonical monthly dataset is unavailable.", "Le jeu de données mensuel de référence est indisponible."))
     data = inventory(tables, monthly)
     data["observation_age_days"] = (
         pd.Timestamp.now(tz="Africa/Casablanca").date() - pd.to_datetime(data.latest_observation).dt.date
     ).map(lambda difference: difference.days)
-    st.caption("Observation age measures time since the latest report. File modification times describe local artifacts.")
-    st.dataframe(data, hide_index=True)
-    _download("Download coverage inventory", data, "opcvm-coverage.csv")
-    st.dataframe(pd.DataFrame([artifact_status(path) for path in (WORKBOOK, HISTORY, QUALITY, REVISIONS)]),
+    if route == "Official sources":
+        st.markdown("[AMMC](https://www.ammc.ma/fr/publication/donnees-statistiques) · "
+                    "[Bank Al-Maghrib](https://www.bkam.ma/Statistiques)")
+    st.caption(tr("Observation age measures time since the latest report. File modification times describe local artifacts.", "L’ancienneté est calculée depuis le dernier rapport. Les dates de modification concernent les fichiers locaux."))
+    display_table(data, hide_index=True)
+    _download(tr("Download coverage inventory", "Télécharger l’inventaire de couverture"), data, "opcvm-coverage.csv")
+    display_table(pd.DataFrame([artifact_status(path) for path in (WORKBOOK, HISTORY, QUALITY, REVISIONS)]),
                  hide_index=True)
-    st.caption("A successful ingestion timestamp requires a recorded pipeline run.")
+    st.caption(tr("A successful ingestion timestamp requires a recorded pipeline run.", "L’horodatage d’une ingestion réussie repose sur un journal d’exécution."))
     try:
         findings, revisions = _read_artifacts(QUALITY.stat().st_mtime_ns, REVISIONS.stat().st_mtime_ns)
     except (OSError, ValueError):
-        st.info("The monthly quality or revision audit is unavailable.")
+        st.info(tr("The monthly quality or revision audit is unavailable.", "L’audit mensuel de qualité ou de révision est indisponible."))
         return
     totals = findings.check.value_counts().rename_axis("validation_check").reset_index(name="records")
     left, right = st.columns(2)
     with left:
-        st.markdown("**Validation findings**")
-        st.dataframe(totals, hide_index=True)
+        st.markdown(tr("**Validation findings**", "**Résultats de validation**"))
+        display_table(totals, hide_index=True)
     with right:
-        st.markdown("**Monthly revision dispositions**")
-        st.dataframe(revisions, hide_index=True)
-    if st.checkbox("Verify historical workbook checksums"):
-        st.dataframe(source_checks(findings), hide_index=True)
-    selected = st.multiselect("Quality finding types", sorted(findings.check.unique()),
+        st.markdown(tr("**Monthly revision dispositions**", "**Résultats des révisions mensuelles**"))
+        display_table(revisions, hide_index=True)
+    if route == "Official sources" or st.checkbox(tr("Verify historical workbook checksums", "Vérifier les empreintes des classeurs historiques")):
+        display_table(source_checks(findings), hide_index=True)
+    selected = st.multiselect(tr("Quality finding types", "Types de contrôles qualité"), sorted(findings.check.unique()),
                               key="quality-finding-types")
     filtered = findings.loc[findings.check.isin(selected)] if selected else findings
-    st.dataframe(filtered, hide_index=True)
-    _download("Download validation findings", filtered, "opcvm-validation.csv")
-    _download("Download revision summary", revisions, "opcvm-revisions-summary.csv")
+    if route == "Reconciliation":
+        from src.system_view import render_weekly_reconciliation
+
+        render_weekly_reconciliation()
+    display_table(filtered, hide_index=True)
+    _download(tr("Download validation findings", "Télécharger les résultats de validation"), filtered, "opcvm-validation.csv")
+    _download(tr("Download revision summary", "Télécharger la synthèse des révisions"), revisions, "opcvm-revisions-summary.csv")

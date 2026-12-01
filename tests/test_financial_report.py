@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot_gemini import GeminiConfig
 from src.copilot_tools import load_monthly
@@ -118,14 +118,19 @@ def test_invalid_config_and_off_scope_stress(repository):
         generate_report(weekly(categories=("Monétaire",), sections=("stress",), stress=(case,)), *repository)
 
 
-def test_streamlit_preview_and_downloads_without_gemini(monkeypatch):
+@pytest.mark.parametrize(("language", "generate", "report_language"), [
+    ("English", "Generate report", "en"), ("Français", "Générer le rapport", "fr"),
+])
+def test_streamlit_preview_and_downloads_without_gemini(monkeypatch, language, generate, report_language):
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Financial Reports", language=language)
     assert not app.exception
-    next(button for button in app.button if button.label == "Generate report").click().run(timeout=30)
+    next(button for button in app.button if button.label == generate).click().run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Financial Reports")
+    tab = app.main
     assert tab.get("plotly_chart") and len(tab.get("download_button")) == 3
     report, (pdf, csv_bytes, json_bytes) = app.session_state["financial_report"]
     assert report.model["narrative"] == "deterministic"
+    assert report.config.language == report_language
+    assert tab.dataframe[0].value.shape[0] > 0
     assert pdf and csv_bytes and json_bytes

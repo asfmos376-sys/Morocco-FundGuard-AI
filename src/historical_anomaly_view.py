@@ -6,31 +6,37 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from src.presentation import table as display_table
+
+from src.branding import french_ui, translate as tr
+
 from src.copilot_tools import load_monthly
+from src.workspace_design import CRITICAL, CYAN, EMERALD, WARNING, style_financial_chart
 from src.historical_anomalies import (
     LABELS, SENSITIVITY, AnomalyDataError, analyze, classifications, model_summary,
     synthetic_evaluation, window_sources,
 )
 
 COLORS = {
-    "agreement": "#b53e3e", "statistical_only": "#b46911", "isolation_only": "#4559af",
-    "statistical_unconfirmed": "#b46911", "isolation_unconfirmed": "#4559af",
+    "agreement": CRITICAL, "statistical_only": WARNING, "isolation_only": CYAN,
+    "statistical_unconfirmed": WARNING, "isolation_unconfirmed": CYAN,
 }
 
 
 def render_historical_anomalies():
-    st.subheader("Historical anomaly detection")
-    st.caption("Monthly OPCVM balance sheets · model signals for review")
+    french = french_ui()
+    st.subheader(tr("Historical anomaly detection", "Détection des anomalies historiques"))
+    st.caption(tr("Monthly OPCVM balance sheets · model signals for review", "Bilans mensuels des OPCVM · signaux statistiques à examiner"))
     monthly = load_monthly()
     if monthly is None:
-        st.info("The canonical monthly dataset is unavailable.")
+        st.info(tr("The canonical monthly dataset is unavailable.", "Le jeu de données mensuel de référence est indisponible."))
         return
 
-    category = st.selectbox("Fund category", sorted(monthly.category.unique()), key="historical-anomaly-category")
+    category = st.selectbox(tr("Fund category", "Catégorie d’OPCVM"), sorted(monthly.category.unique()), key="historical-anomaly-category")
     indicators = sorted(monthly.loc[monthly.category.eq(category), "indicator"].unique())
     with st.form("historical-anomaly-run"):
-        indicator = st.selectbox("Indicator path", indicators)
-        submitted = st.form_submit_button("Analyze monthly history")
+        indicator = st.selectbox(tr("Indicator path", "Indicateur détaillé"), indicators)
+        submitted = st.form_submit_button(tr("Analyze monthly history", "Analyser l’historique mensuel"))
     if submitted:
         st.session_state["historical_anomaly_selection"] = (category, indicator)
     selection = st.session_state.get("historical_anomaly_selection")
@@ -38,17 +44,20 @@ def render_historical_anomalies():
         return
 
     try:
-        with st.spinner("Scoring the selected history…"):
+        with st.spinner(tr("Scoring the selected history…", "Calcul des scores sur l’historique sélectionné…")):
             analysis = analyze(*selection)
     except AnomalyDataError as exc:
-        st.warning(f"Historical anomaly analysis unavailable ({exc}).")
+        st.warning(tr(f"Historical anomaly analysis unavailable ({exc}).",
+                      "La détection historique des anomalies est indisponible pour ce périmètre."))
         return
 
-    sensitivity = st.select_slider("Detection sensitivity", list(SENSITIVITY), value="medium")
+    sensitivity = st.select_slider(tr("Detection sensitivity", "Sensibilité de la détection"), list(SENSITIVITY), value="medium",
+                                   format_func=lambda value: {"low": "Faible", "medium": "Moyenne", "high": "Élevée"}.get(value, value) if french else value)
     scores = classifications(analysis.scores, sensitivity)
     dates = scores.index.strftime("%Y-%m-%d").tolist()
-    start, end = st.select_slider("Anomaly reporting months", options=dates, value=(dates[0], dates[-1]),
-                                  key=f"historical-anomaly-period-{analysis.category}-{analysis.indicator}")
+    start, end = st.select_slider(tr("Anomaly reporting months", "Mois de l’analyse des anomalies"), options=dates, value=(dates[0], dates[-1]),
+                                  key=f"historical-anomaly-period-{analysis.category}-{analysis.indicator}",
+                                  format_func=lambda value: pd.Timestamp(value).strftime("%m/%Y") if french else value)
     scores = scores.loc[start:end]
     selected_evidence = analysis.evidence.loc[analysis.evidence.date.between(start, end)]
     st.text(f"{analysis.category} · {analysis.indicator}")
@@ -57,14 +66,16 @@ def render_historical_anomalies():
         f"Target features use the {analysis.evaluation_vintage} edition for retrospective review. "
         "Agreement indicates that both detectors flagged the month."
     )
-    chart = go.Figure(go.Scatter(x=scores.index, y=scores.amount, name="Published balance", mode="lines"))
+    chart = go.Figure(go.Scatter(x=scores.index, y=scores.amount, name=tr("Published balance", "Montant publié"), mode="lines",
+                                    line={"color": EMERALD}))
     for code, color in COLORS.items():
         flagged = scores.loc[scores.classification.eq(code)]
         if not flagged.empty:
             chart.add_scatter(x=flagged.index, y=flagged.amount, name=LABELS[code], mode="markers",
                               marker={"color": color, "size": 9})
-    chart.update_yaxes(title="Balance (MDH)")
-    st.plotly_chart(chart, width="stretch")
+    chart.update_yaxes(title=tr("Balance (MDH)", "Montant (MDH)"))
+    chart.update_xaxes(title=tr("Report month", "Mois du rapport"))
+    st.plotly_chart(style_financial_chart(chart), width="stretch", theme=None)
 
     evaluated = scores.index[scores.training_end.notna()]
     if len(evaluated):
@@ -72,22 +83,22 @@ def render_historical_anomalies():
         heatmap = heatmap.pivot(index="feature", columns="date", values="robust_z")
         heatmap.columns = heatmap.columns.strftime("%Y-%m")
         st.plotly_chart(px.imshow(heatmap, aspect="auto", color_continuous_scale="RdBu_r",
-                                  color_continuous_midpoint=0, labels={"color": "Robust Z-score"},
-                                  title="Monthly feature deviations from the training archive"), width="stretch")
+                                  color_continuous_midpoint=0, labels={"color": tr("Robust Z-score", "Score Z robuste")},
+                                  title=tr("Monthly feature deviations from the training archive", "Écarts mensuels par rapport à l’archive d’apprentissage")), width="stretch")
 
     summary = model_summary(scores)
     counts = pd.DataFrame({"classification": [LABELS[key] for key in
                            ("agreement", "statistical_only", "isolation_only", "neither")],
                            "months": [summary[key] for key in
                            ("both_signals", "statistical_only", "isolation_only", "neither")]})
-    st.plotly_chart(px.bar(counts, x="classification", y="months", title="Agreement on jointly scored months"),
+    st.plotly_chart(px.bar(counts, x="classification", y="months", title=tr("Agreement on jointly scored months", "Concordance sur les mois évalués par les deux méthodes")),
                     width="stretch")
     st.caption(f"{summary['jointly_scored']} of {summary['months']} months scored by both methods. "
                "Isolation Forest sensitivity uses the rank against its archive training scores.")
 
     flagged_dates = scores.index[scores.classification.isin(COLORS)]
     if len(flagged_dates):
-        month = st.selectbox("Inspect flagged month", flagged_dates[::-1], format_func=lambda date: date.strftime("%Y-%m"))
+        month = st.selectbox(tr("Inspect flagged month", "Examiner un mois signalé"), flagged_dates[::-1], format_func=lambda date: date.strftime("%m/%Y" if french else "%Y-%m"))
         st.text(LABELS[scores.at[month, "classification"]])
         st.caption("Compare each observed feature with its archive median and MAD. "
                    "The Forest input column identifies features supplied to the model.")
@@ -97,11 +108,11 @@ def render_historical_anomalies():
             feature = row.feature.replace("_", " ").capitalize()
             st.text(f"{feature} · {row.value:.3g} {row.unit} · archive median {row.prior_median:.3g} "
                     f"{row.unit} · robust Z {row.robust_z:+.2f}")
-        st.dataframe(evidence, hide_index=True)
-        with st.expander("Workbook and cell evidence"):
-            st.dataframe(window_sources(analysis, month, month), hide_index=True)
+        display_table(evidence, hide_index=True)
+        with st.expander(tr("Workbook and cell evidence", "Classeur et cellules sources")):
+            display_table(window_sources(analysis, month, month), hide_index=True)
     else:
-        st.info("There are no flags at this sensitivity.")
+        st.info(tr("There are no flags at this sensitivity.", "Aucun signal à ce niveau de sensibilité."))
 
     artifact = {
         "category": analysis.category, "indicator": analysis.indicator, "sensitivity": sensitivity,
@@ -111,10 +122,10 @@ def render_historical_anomalies():
         "features": json.loads(selected_evidence.to_json(orient="records", date_format="iso")),
         "sources": json.loads(window_sources(analysis, start, end).to_json(orient="records", date_format="iso")),
     }
-    st.download_button("Download anomaly evidence", json.dumps(artifact, ensure_ascii=False, allow_nan=False),
+    st.download_button(tr("Download anomaly evidence", "Télécharger les justificatifs des anomalies"), json.dumps(artifact, ensure_ascii=False, allow_nan=False),
                        file_name="opcvm-anomaly-evidence.json", mime="application/json")
-    with st.expander("Synthetic stability and sensitivity evaluation"):
+    with st.expander(tr("Synthetic stability and sensitivity evaluation", "Évaluation de stabilité et de sensibilité sur données simulées")):
         st.caption("Generated stock series with independent one-month shocks in the holdout. "
                    "Seed stability measures Isolation Forest label agreement between seeds 42 and 73. "
                    "The clean scenario is the synthetic control.")
-        st.dataframe(synthetic_evaluation(), hide_index=True)
+        display_table(synthetic_evaluation(), hide_index=True)

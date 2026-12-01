@@ -1,5 +1,7 @@
 """Shared report views and locally rendered PDF, CSV and JSON exports."""
 from collections import defaultdict
+
+from src.branding import PRODUCT, date_label, number
 from dataclasses import asdict
 from datetime import date
 from html import escape
@@ -17,7 +19,7 @@ from reportlab.platypus import LongTable, PageBreak, Paragraph, SimpleDocTemplat
 from src.financial_report import KINDS, METHODOLOGY, QUESTIONS, SECTIONS, phrase, validate_report
 
 HEADINGS = {
-    "title": ("Financial report", "Rapport financier"),
+    "title": ("RASSID AI Financial Report", "Rapport financier RASSID AI"),
     "summary": ("Executive summary", "Synthèse"),
     "coverage": ("Actual data coverage", "Couverture effective des données"),
     "questions": ("Investigation questions", "Questions à approfondir"),
@@ -116,15 +118,25 @@ def chart_series(report, section):
     ]
 
 
-def _format(value):
+def _format(value, french=False):
     if value is None:
         return "—"
     if isinstance(value, float):
-        return f"{value:,.4g}" if 0 < abs(value) < .01 else f"{value:,.2f}"
+        if 0 < abs(value) < .01:
+            compact = f"{value:.4g}"
+            return compact.replace(".", ",") if french else compact
+        return number(value, french=french)
+    if isinstance(value, int) and not isinstance(value, bool):
+        return number(value, 0, french=french)
+    if french and isinstance(value, str):
+        try:
+            return date.fromisoformat(value).strftime("%d/%m/%Y")
+        except ValueError:
+            pass
     return str(value)
 
 
-def _drawing(series, width):
+def _drawing(series, width, french=False):
     """Draw from source points on a separate page-safe scale per series."""
     evidence_id, name, unit, rows = series
     data = [row["value"] for row in rows if row["value"] is not None]
@@ -134,7 +146,7 @@ def _drawing(series, width):
     left, right, bottom, top = 87, width - 15, 27, 94
     for y, value in ((bottom, low), (top, high)):
         drawing.add(Line(left, y, right, y, strokeColor=colors.HexColor("#D5DEE6")))
-        drawing.add(String(left - 5, y - 2, _format(value), textAnchor="end", fontSize=8))
+        drawing.add(String(left - 5, y - 2, _format(value, french), textAnchor="end", fontSize=8))
     first = date.fromisoformat(rows[0]["date"])
     span = max(1, (date.fromisoformat(rows[-1]["date"]) - first).days)
     segments, run = [], []
@@ -157,9 +169,9 @@ def _drawing(series, width):
             x, y = segment[0]
             points += [x + 1, y]
         drawing.add(PolyLine(points, strokeColor=colors.HexColor("#12655E"), strokeWidth=1.6))
-    drawing.add(String(left, 10, rows[0]["date"], fontSize=8))
+    drawing.add(String(left, 10, date_label(rows[0]["date"], french=french), fontSize=8))
     if rows[-1]["date"] != rows[0]["date"]:
-        drawing.add(String(right, 10, rows[-1]["date"], textAnchor="end", fontSize=8))
+        drawing.add(String(right, 10, date_label(rows[-1]["date"], french=french), textAnchor="end", fontSize=8))
     return drawing
 
 
@@ -175,8 +187,9 @@ def report_pdf(report):
     validate_report(report)
     stream = BytesIO()
     title = label(report, "title")
+    french = report.config.language == "fr"
     doc = SimpleDocTemplate(stream, pagesize=A4, topMargin=54, bottomMargin=50,
-                            leftMargin=48, rightMargin=48, title=title, author="Morocco FundGuard AI",
+                            leftMargin=48, rightMargin=48, title=title, author="RASSID AI",
                             pageCompression=0)
     ink = colors.HexColor("#142D41")
     teal = colors.HexColor("#12655E")
@@ -196,7 +209,7 @@ def report_pdf(report):
         if columns == TABLE_FIELDS["flows"]:
             headers[4] = phrase(("Net flows", "Flux nets"), report.config.language)
         values = [headers, *rows]
-        grid = LongTable([[Paragraph(escape(_format(value)), small) for value in row] for row in values],
+        grid = LongTable([[Paragraph(escape(_format(value, french)), small) for value in row] for row in values],
                          colWidths=[doc.width / len(columns)] * len(columns), repeatRows=1)
         grid.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -207,12 +220,12 @@ def report_pdf(report):
         story.extend([grid, Spacer(1, 9)])
 
     story.append(Spacer(1, 135))
-    paragraph("MOROCCO FUNDGUARD AI", small)
+    paragraph(PRODUCT, small)
     paragraph(title, cover)
     story.append(Spacer(1, 24))
     paragraph(label(report, report.config.frequency), heading)
-    paragraph(f"{label(report, 'period')}  {report.config.start_date} — {report.config.end_date}")
-    paragraph(f"{label(report, 'date')}  {report.generated_date}")
+    paragraph(f"{label(report, 'period')}  {date_label(report.config.start_date, french=french)} — {date_label(report.config.end_date, french=french)}")
+    paragraph(f"{label(report, 'date')}  {date_label(report.generated_date, french=french)}")
     paragraph(f"{label(report, 'categories')}  {', '.join(report.config.categories)}")
     story.append(PageBreak())
 
@@ -237,7 +250,7 @@ def report_pdf(report):
         if not entries[section]:
             paragraph(label(report, "empty"))
         for series in chart_series(report, section):
-            story.append(_drawing(series, doc.width))
+            story.append(_drawing(series, doc.width, french))
         for evidence_id, entry in entries[section]:
             if not entry["rows"]:
                 continue
@@ -272,7 +285,7 @@ def report_pdf(report):
         canvas.rect(0, height - 11, width, 11, fill=1, stroke=0)
         canvas.setFillColor(ink)
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(template.leftMargin, 29, "MOROCCO FUNDGUARD AI")
+        canvas.drawString(template.leftMargin, 29, PRODUCT)
         canvas.drawRightString(width - template.rightMargin, 29, str(template.page))
 
     doc.build(story, onFirstPage=decorate, onLaterPages=decorate)

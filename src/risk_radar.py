@@ -3,6 +3,10 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from src.presentation import table as display_table
+
+from src.branding import date_label, french_ui, translate as tr
+
 from src.anomalies import (
     ANOMALY, CENTER, DEFAULT_MINIMUM, DEFAULT_THRESHOLD, DEFAULT_WINDOW, OBSERVED,
     SCORE, STATUS, calculated_weekly_change, detect_anomalies,
@@ -14,6 +18,7 @@ from src.metrics import TOTAL, filter_records
 from src.premium_ui import ACCENT, page_intro, section, source_badges, style_chart
 from src.smartflow import CALCULATED, PUBLISHED
 from src.validation import CATEGORY, DATE
+from src.workspace_navigation import remember_legacy
 
 NO_RECORD = "No report row for this category"
 
@@ -65,60 +70,68 @@ def heatmap(grid, categories):
 
 
 def render_risk_radar(assets):
+    french = french_ui()
     page_intro(
-        "Risk Radar",
-        "Explore statistical anomaly intensity across OPCVM categories and report dates.",
-        [("Intensity map", "fg-radar-map"), ("Observation evidence", "fg-radar-evidence")],
+        tr("Risk Radar", "Radar de risque"),
+        tr("Explore statistical anomaly intensity across OPCVM categories and report dates.", "Explorez l’intensité des anomalies statistiques par catégorie d’OPCVM et date de rapport."),
+        [(tr("Intensity map", "Carte d’intensité"), "fg-radar-map"), (tr("Observation evidence", "Justificatifs de l’observation"), "fg-radar-evidence")],
     )
     st.caption(
-        "Scores do not measure fraud or investment risk probabilities and do not establish misconduct."
+        tr("Scores do not measure fraud or investment risk probabilities and do not establish misconduct.", "Ces scores décrivent des écarts statistiques. Ils ne permettent pas d’établir un manquement ni une probabilité de fraude ou de perte.")
     )
     first, last = assets[DATE].min().date(), assets[DATE].max().date()
     categories = sorted(set(assets[CATEGORY]) - {TOTAL})
     with st.container(border=True):
         left, right = st.columns(2)
-        dates = left.date_input("Radar report dates", (first, last), min_value=first, max_value=last)
+        dates = left.date_input(tr("Radar report dates", "Dates des rapports du radar"), st.session_state.get("workspace-saved-radar-dates", (first, last)),
+                                min_value=first, max_value=last, key="radar-dates", format="DD/MM/YYYY" if french else "YYYY-MM-DD",
+                                on_change=remember_legacy, args=("radar-dates",))
         selected = right.multiselect(
-            "Radar categories", [*categories, TOTAL], default=categories,
-            help="TOTAL is the published market aggregate and can be displayed separately.",
+            tr("Radar categories", "Catégories du radar"), [*categories, TOTAL],
+            default=st.session_state.get("workspace-saved-radar-categories", categories),
+            key="radar-categories", on_change=remember_legacy, args=("radar-categories",),
+            help=tr("TOTAL is the published market aggregate and can be displayed separately.", "Le total publié du marché peut être affiché séparément."),
         )
-        metric = left.selectbox("Radar metric", [CALCULATED, PUBLISHED])
+        metric = left.selectbox(tr("Radar metric", "Indicateur du radar"), [CALCULATED, PUBLISHED],
+                                index=int(st.session_state.get("workspace-saved-radar-metric") == PUBLISHED),
+                                key="radar-metric", on_change=remember_legacy, args=("radar-metric",))
         threshold = right.number_input(
-            "Radar absolute score threshold", value=DEFAULT_THRESHOLD, min_value=0.1, step=0.1,
-            help="An alert requires a score magnitude strictly above this threshold.",
+            tr("Radar absolute score threshold", "Seuil absolu du score"), value=st.session_state.get("workspace-saved-radar-threshold", DEFAULT_THRESHOLD),
+            min_value=0.1, step=0.1, key="radar-threshold", on_change=remember_legacy, args=("radar-threshold",),
+            help=tr("An alert requires a score magnitude strictly above this threshold.", "Un signal exige un score absolu strictement supérieur à ce seuil."),
         )
     if len(dates) != 2 or not selected:
-        st.info("Select a report date range and at least one category.")
+        st.info(tr("Select a report date range and at least one category.", "Sélectionnez une période et au moins une catégorie."))
         return
-    with st.spinner("Preparing the statistical score grid…"):
+    with st.spinner(tr("Preparing the statistical score grid…", "Préparation de la grille de scores statistiques…")):
         scored = score_radar(assets, metric, threshold)
         grid = radar_grid(scored, *dates, selected)
     if grid.empty:
-        st.info("No workbook report dates fall in this range.")
+        st.info(tr("No workbook report dates fall in this range.", "Aucune date de rapport dans cette période."))
         return
 
     scored_count = int(grid[SCORE].notna().sum())
     alert_count = int(grid[STATUS].eq(ANOMALY).sum())
     valid_widget, alert_widget, blank_widget = st.columns(3)
-    valid_widget.metric("Valid scores", scored_count, border=True)
-    alert_widget.metric("Flagged alerts", alert_count, border=True)
-    blank_widget.metric("Cells without a score", len(grid) - scored_count, border=True)
+    valid_widget.metric(tr("Valid scores", "Scores valides"), scored_count, border=True)
+    alert_widget.metric(tr("Flagged alerts", "Signaux détectés"), alert_count, border=True)
+    blank_widget.metric(tr("Cells without a score", "Cellules sans score"), len(grid) - scored_count, border=True)
     source_column = AMOUNT if metric == CALCULATED else VARIATIONS[0]
     source_badges(
-        ("Source", f"{ASSETS} / {source_column}"), ("Change unit", "%"),
-        ("Baseline", f"Up to {DEFAULT_WINDOW} prior valid values, minimum {DEFAULT_MINIMUM}"),
+        ("Source", f"{ASSETS} / {source_column}"), (tr("Change unit", "Unité de variation"), "%"),
+        (tr("Baseline", "Référence"), f"Up to {DEFAULT_WINDOW} prior valid values, minimum {DEFAULT_MINIMUM}"),
     )
     with st.container(border=True):
-        section("Statistical intensity by report date", "fg-radar-map")
+        section(tr("Statistical intensity by report date", "Intensité statistique par date de rapport"), "fg-radar-map")
         st.plotly_chart(style_chart(heatmap(grid, selected)), width="stretch", theme=None)
         st.caption("Gray cells have no score. Near-white cells can represent a valid zero. "
                    "Hover for the status, or select a cell by category and report date below.")
 
-    section("Observation evidence", "fg-radar-evidence")
+    section(tr("Observation evidence", "Justificatifs de l’observation"), "fg-radar-evidence")
     left, right = st.columns(2)
-    category = left.selectbox("Radar observation category", selected)
+    category = left.selectbox(tr("Radar observation category", "Catégorie de l’observation"), selected)
     options = sorted(grid[DATE].unique(), reverse=True)
-    report = right.selectbox("Radar observation date", options, format_func=lambda d: d.strftime("%Y-%m-%d"))
+    report = right.selectbox(tr("Radar observation date", "Date de l’observation"), options, format_func=lambda d: date_label(d, french=french))
     row = grid.loc[grid[CATEGORY].eq(category) & grid[DATE].eq(report)].iloc[0]
     if row[STATUS] == NO_RECORD:
         st.info(f"{category} · {report:%Y-%m-%d} · {NO_RECORD}.")
@@ -129,29 +142,29 @@ def render_risk_radar(assets):
     with st.container(border=True):
         st.markdown(f"**{row[STATUS]}**")
         st.write(narrative)
-        fields = [*evidence, ("Workbook extract", row[PROVENANCE[1]])]
+        fields = [*evidence, (tr("Workbook extract", "Extrait du classeur"), row[PROVENANCE[1]])]
         previous = row.get("Previous report date")
         if pd.notna(previous):
             fields.append(("Previous report date", previous.strftime("%Y-%m-%d")))
-        st.dataframe(
+        display_table(
             pd.DataFrame([(name, str(value)) for name, value in fields], columns=["Field", "Value"]),
             hide_index=True,
         )
 
-    st.subheader("Historical comparison")
+    st.subheader(tr("Historical comparison", "Comparaison historique"))
     baseline = baseline_for(scored, row)
     investigation = build_evidence(row, metric, threshold, baseline)
     if baseline.empty:
-        st.info("No valid prior observations are available for this report.")
+        st.info(tr("No valid prior observations are available for this report.", "Aucune observation antérieure valide pour ce rapport."))
         return investigation
     figure = go.Figure(go.Scatter(
-        x=baseline[DATE], y=baseline[OBSERVED], mode="markers", name="Prior observations",
+        x=baseline[DATE], y=baseline[OBSERVED], mode="markers", name=tr("Prior observations", "Observations précédentes"),
         marker=dict(color=ACCENT, size=8),
         hovertemplate="%{x|%Y-%m-%d}<br>%{y:.3f}%<extra></extra>",
     ))
     if pd.notna(row[CENTER]):
-        figure.add_hline(y=row[CENTER], line_dash="dash", annotation_text="Historical median")
-    figure.update_layout(xaxis_title="Prior report date", yaxis_title="Net asset change (%)")
+        figure.add_hline(y=row[CENTER], line_dash="dash", annotation_text=tr("Historical median", "Médiane historique"))
+    figure.update_layout(xaxis_title=tr("Prior report date", "Date du rapport précédent"), yaxis_title=tr("Net asset change (%)", "Variation de l’actif net (%)"))
     figure.update_yaxes(ticksuffix="%")
     st.plotly_chart(style_chart(figure), width="stretch", theme=None)
     st.caption("Only prior valid observations from the selected category and metric are shown. "

@@ -1,4 +1,4 @@
-# FundCopilot verification scope
+# Assistant RASSID · périmètre de vérification
 
 The registry declares 21 tools. All financial calculations run in Python over the validated weekly and monthly tables and return source references. The namespaces below are also the boundaries for regression review.
 

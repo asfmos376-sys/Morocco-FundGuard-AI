@@ -1,4 +1,16 @@
-# V3 progress and continuation
+# Suivi de RASSID AI
+
+## Refonte RASSID AI · 01/12/2026
+
+L’identité RASSID AI et le français par défaut sont en place. Les six espaces reprennent les parcours existants. Le tableau de bord utilise les observations hebdomadaires validées et l’Assistant RASSID propose des questions en français reliées aux outils financiers existants.
+
+Les contrôles de navigation couvrent le parcours de chaque module, les raccourcis de l’accueil, la conservation des filtres et le passage à l’anglais. Les empreintes de sept fichiers protégés et des neuf classeurs d’origine concordent avec le manifeste historique.
+
+La suite historique du commit `6ce6288` a réussi ses 182 tests en copie isolée. La suite finale RASSID AI a réussi ses 189 tests. Sept captures Edge documentent les vues sur ordinateur, tablette et mobile.
+
+[Validation](v3_final_acceptance.md) · [Démonstration](v3_demonstration.md) · [Captures](v3_navigation_redesign.md#captures-rassid-ai)
+
+## Historique V3
 
 ## Foundation checkpoint
 
@@ -22,14 +34,14 @@ Files created in this stage are `src/data_quality.py`, `tests/test_v3_foundation
 
 ## Stage B checkpoint
 
-The Stage A baseline independently reproduced 160 passes in 52.44 seconds. Stage B added Market Intelligence (history, portfolio exposure, reported capital flows and correlations), Risk Command Center, anomaly date filtering and evidence downloads, single-proposal stress editing and downloads, and selectable report indicators and weekly flows. FundCopilot now declares 21 native tools, including these analytics and deterministic report generation. The Python services and Gemini tool schemas are shared with the UI. The API-free planner handles explicit supported scopes. The orchestrator stops starting Gemini turns after its time budget, with a per-request client timeout.
+The Stage A baseline independently reproduced 160 passes in 52.44 seconds. Stage B added Market Intelligence (history, portfolio exposure, reported capital flows and correlations), Risk Command Center, anomaly date filtering and evidence downloads, single-proposal stress editing and downloads, and selectable report indicators and weekly flows. Assistant RASSID now declares 21 native tools, including these analytics and deterministic report generation. The Python services and Gemini tool schemas are shared with the UI. The API-free planner handles explicit supported scopes. The orchestrator stops starting Gemini turns after its time budget, with a per-request client timeout.
 
 | Area | Verified | Remaining limits |
 | --- | --- | --- |
 | Weekly market share and capital flows | Workbook reconciliation and export lineage | Cumulative flows withheld because the source has no verified measurement interval |
 | History, exposures and correlation | Indexed and annual values, HHI, Pearson/Spearman, joint interval alignment, trailing windows, and gaps | HHI is asset-bucket concentration. Monthly and weekly scopes stay distinct. |
 | Risk, anomalies and stress | Weekly risk review, monthly archive evidence, sensitivity and existing scenario confirmation tests | Retrospective anomaly scoring needs an eligible older archive. Proposal editing is scoped to simulation requests. |
-| Reporting | Verified trend indicator, flow rows, PDF and FundCopilot evidence package | Use Financial Reports for PDF. Stress report inputs require prior scenario confirmation. |
+| Reporting | Verified trend indicator, flow rows, PDF and Assistant RASSID evidence package | Use Financial Reports for PDF. Stress report inputs require prior scenario confirmation. |
 
 Post-change regression: **166 passed, 0 failed, 0 skipped in 147.23 seconds**, including protected hashes and XAI exports. An earlier integration run surfaced a shared-style scope failure and a startup timeout. The new risk screen now uses independent native styling and loads the assessment on demand. Changes include `src/financial_intelligence.py`, `src/intelligence_view.py`, `src/risk_command_view.py`, the existing agent, anomaly, stress and report modules, and `tests/test_financial_intelligence.py`.
 
@@ -43,7 +55,7 @@ Post-change regression: **168 passed, 0 failed, 0 skipped in 77.41 seconds**, in
 
 ## Stage D checkpoint
 
-Added a per-session Gemini request budget and 429 cooldown, a 12-turn FundCopilot history cap, Windows/Ubuntu CI configuration, and a separate manual AMMC staging workflow. Staging restricts attachments to the official AMMC host, checks basic XLS/XLSX containers, writes content-addressed copies, and atomically publishes a review manifest. Mock failure-path tests preserve the prior manifest and archived bytes. The application never consumes these candidates. The update workflow has no schedule and was not dispatched.
+Added a per-session Gemini request budget and 429 cooldown, a 12-turn Assistant RASSID history cap, Windows/Ubuntu CI configuration, and a separate manual AMMC staging workflow. Staging restricts attachments to the official AMMC host, checks basic XLS/XLSX containers, writes content-addressed copies, and atomically publishes a review manifest. Mock failure-path tests preserve the prior manifest and archived bytes. The application never consumes these candidates. The update workflow has no schedule and was not dispatched.
 
 The [production guide](v3_production.md) documents the actual environment checks, and the [demonstration](v3_demonstration.md) walks through real repository data. In one instrumented Windows run, cold weekly load took 6.38 seconds, cold monthly load 0.84 seconds, and a monthly cache hit 0.20 milliseconds. Python-traced peak allocations over the loads were 13.71 MB. A separate API-free sample report and PDF took 0.48 seconds and produced a 51,348-byte PDF. These are local observations, without a controlled startup comparison or process RSS measurement. The shared interpreter fails `pip check` because Pillow 13.0.0 falls outside Streamlit's pin range; no global dependency was changed.
 
@@ -57,7 +69,7 @@ New modules: `src/ammc_weekly.py` and `src/weekly_publication.py`. App data rout
 
 Fresh Windows Python 3.11.9 resolved Pillow 12.3.0 and passed `pip check`. The live AMMC downloader verified the site through the OS certificate store and built an unapproved 1,395-record candidate from the three default workflow attachments. October 30 and November 9 were duplicate overlaps. November 13 was new. No workspace snapshot was promoted. The previous virtual environment and the global interpreter were left in place. Ubuntu and Community Cloud have not been run here.
 
-Final isolated Windows regression: **181 passed, zero failures and zero skips in 69.76 seconds**. The suite verified Explainable AI wiring, dependency pins and exports, all nine original workbook hashes, application startup, the approved weekly lifecycle and multilingual FundCopilot evidence.
+Final isolated Windows regression: **181 passed, zero failures and zero skips in 69.76 seconds**. The suite verified Explainable AI wiring, dependency pins and exports, all nine original workbook hashes, application startup, the approved weekly lifecycle and multilingual Assistant RASSID evidence.
 
 ## Remaining acceptance checks
 

@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot_agent import respond
 from src.copilot_tools import FinancialTools, ToolError, load_monthly
@@ -112,11 +112,15 @@ def test_copilot_tools_validate_and_ground_actual_results():
     assert response.results["r1"].sources
 
 
-def test_dashboard_renders_after_submission():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "Historical Anomalies")
-    next(button for button in tab.button if button.label == "Analyze monthly history").click().run(timeout=30)
+@pytest.mark.parametrize(("language", "submit", "evaluation"), [
+    ("English", "Analyze monthly history", "Synthetic stability and sensitivity evaluation"),
+    ("Français", "Analyser l’historique mensuel", "Évaluation de stabilité et de sensibilité sur données simulées"),
+])
+def test_dashboard_renders_after_submission(language, submit, evaluation):
+    app = open_view("Historical Anomalies", language=language)
+    tab = app.main
+    next(button for button in tab.button if button.label == submit).click().run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Historical Anomalies")
+    tab = app.main
     assert len(tab.get("plotly_chart")) == 3
-    assert any(item.label == "Synthetic stability and sensitivity evaluation" for item in tab.expander)
+    assert any(item.label == evaluation for item in tab.expander)

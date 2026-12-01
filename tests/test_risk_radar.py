@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.anomalies import (
     ANOMALY, INSUFFICIENT, MISSING, OBSERVED, SCORE, STATUS, UNDEFINED,
@@ -56,10 +56,10 @@ def test_gray_cells_distinguish_missing_undefined_and_zero():
 
 def test_radar_ui_date_category_threshold_and_evidence(monkeypatch):
     monkeypatch.setenv("GEMINI_FREE_TIER_CONFIRMED", "false")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Risk Radar")
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Risk Radar")
-    assert tab.label == "Risk Radar"
+    tab = app.main
+    assert any("Risk Radar" in item.value for item in tab.caption)
     initial = {m.label: m.value for m in tab.metric}
     assert initial == {"Valid scores": "150", "Flagged alerts": "7", "Cells without a score": "114"}
 
@@ -69,7 +69,7 @@ def test_radar_ui_date_category_threshold_and_evidence(monkeypatch):
     tab.number_input[0].set_value(6.0)
     app.run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "Risk Radar")
+    tab = app.main
     assert [m.value for m in tab.metric] == ["1", "0", "0"]
     evidence = tab.dataframe[0].value.set_index("Field")["Value"]
     assert evidence["Report date"] == "2026-04-24"
@@ -85,5 +85,5 @@ def test_radar_ui_date_category_threshold_and_evidence(monkeypatch):
 
     tab.date_input[0].set_value((date(2026, 4, 25), date(2026, 4, 25))).run(timeout=30)
     assert not app.exception
-    assert not next(tab for tab in app.tabs if tab.label == "Risk Radar").get("plotly_chart")
-    assert any("No workbook report dates" in item.value for item in next(tab for tab in app.tabs if tab.label == "Risk Radar").info)
+    assert not app.main.get("plotly_chart")
+    assert any("No workbook report dates" in item.value for item in app.main.info)

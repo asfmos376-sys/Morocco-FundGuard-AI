@@ -4,7 +4,7 @@ from statistics import stdev
 from google import genai
 from google.genai import errors, types
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.copilot_agent import MAX_CALLS, respond
 from src.copilot_gemini import GeminiConfig
@@ -207,11 +207,11 @@ def test_local_monthly_obligations_do_not_use_weekly_bucket(registry):
 
 def test_streamlit_historical_chart_and_history(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
-    tab = next(tab for tab in app.tabs if tab.label == "FundCopilot")
+    app = open_view("FundCopilot")
+    tab = app.main
     next(button for button in tab.button if button.label == "Historical growth").click().run(timeout=30)
     assert not app.exception
-    tab = next(tab for tab in app.tabs if tab.label == "FundCopilot")
+    tab = app.main
     assert tab.get("plotly_chart") and tab.get("download_button")
     assert {"Source evidence", "Tool execution steps"} <= {item.label for item in tab.expander}
     app.run(timeout=30)

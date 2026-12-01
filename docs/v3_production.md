@@ -17,7 +17,7 @@ The shared Windows environment reported Pillow 13.0.0 and stale metadata, which 
 
 ## AI and performance boundaries
 
-The Streamlit session applies a local budget of 12 Gemini SDK requests per 60 seconds, including orchestration rounds, with a 60-second cooldown after a provider 429. Provider limits can differ. FundCopilot retains the most recent 12 turns. Workbook mode, validated deterministic tools, manual scenarios and reporting remain available after the local budget is exhausted. Programmatic calls can supply their own session budget.
+The Streamlit session applies a local budget of 12 Gemini SDK requests per 60 seconds, including orchestration rounds, with a 60-second cooldown after a provider 429. Provider limits can differ. Assistant RASSID retains the most recent 12 turns. Workbook mode, validated deterministic tools, manual scenarios and reporting remain available after the local budget is exhausted. Programmatic calls can supply their own session budget.
 
 Monthly canonical data is cached by file modification time. The monthly anomaly engine retains its existing archive-aware cache. Market analysis and risk assessments load when requested. The Executive Dashboard and Notifications render when selected; existing protected views keep their established rendering path.
 

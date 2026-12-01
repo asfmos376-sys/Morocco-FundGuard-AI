@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
+from navigation_testing import open_view
 
 from src.data_loader import AMOUNT, ASSETS, load_workbook
 from src.forecast_lab import MAE_GAIN, MOVING, RIDGE, TRAINING_COUNT, forecastable_categories, run_lab
@@ -83,14 +83,14 @@ def test_actual_workbook_coverage_and_selection():
 
 
 def test_lab_navigation_and_model_controls():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=30)
+    app = open_view("Forecast Lab")
     assert not app.exception
-    lab = next(tab for tab in app.tabs if tab.label == "Forecast Lab")
+    lab = app.main
     assert lab.selectbox[0].value == "TOTAL"
     assert RIDGE in lab.dataframe[0].value.index
     lab.selectbox[0].select("Monétaire")
     lab.checkbox[0].set_value(False).run(timeout=30)
     assert not app.exception
-    lab = next(tab for tab in app.tabs if tab.label == "Forecast Lab")
+    lab = app.main
     assert RIDGE not in lab.dataframe[0].value.index
     assert any("latest report block" in notice.value for notice in lab.info)
