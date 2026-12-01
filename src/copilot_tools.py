@@ -1,5 +1,5 @@
 """Financial tools over independent weekly reports and monthly balance sheets."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from math import isfinite
@@ -48,11 +48,12 @@ class ToolResult:
     rows: list
     method: str = ""
     chart: str = ""
+    tables: dict = field(default_factory=dict)
 
     @property
     def sources(self):
         distinct = {}
-        for row in self.rows:
+        for row in [*self.rows, *(row for rows in self.tables.values() for row in rows)]:
             for item in row.get("sources", []):
                 distinct[tuple(item.items())] = item
         return list(distinct.values())
@@ -143,7 +144,34 @@ ANOMALY_SPECS = {
     "compare_detection_models": ("Summarize agreement on jointly scored months from one monthly balance series.",
                                  ANOMALY_WINDOW, ("category", "indicator")),
 }
+INTELLIGENCE_SPECS = {
+    "get_available_categories": ("List published categories, scope and coverage for one frequency.",
+                                 {"frequency": FREQUENCY}, ("frequency",)),
+    "calculate_market_share": ("Calculate weekly category net assets as a share of published weekly TOTAL.",
+                               {"frequency": FREQUENCY, "categories": CATEGORIES, "date": DAY},
+                               ("frequency", "categories")),
+    "analyze_capital_flows": ("Read gross subscriptions, redemptions and net flows per weekly report. "
+                             "The source interval is unspecified, so totals over time are withheld.",
+                             {key: QUERY[key] for key in WINDOW if key != "indicator"}, ("frequency", "categories")),
+    "analyze_historical_trend": ("Compute indexed values, extrema and calendar-aligned percent changes for one series.",
+                                 SINGLE_SERIES, WINDOW),
+    "analyze_portfolio_concentration": ("Calculate HHI on reconciled immediate asset buckets.",
+                                        {"frequency": FREQUENCY, "category": NAME, "date": DAY}, ("frequency", "category")),
+    "generate_financial_report": ("Prepare a deterministic evidence-backed report for specified dates and sections.",
+                                  {key: QUERY[key] for key in ("frequency", "categories", "start_date", "end_date")} | {
+                                      "language": {"type": "string", "enum": ["en", "fr"]},
+                                      "sections": CATEGORIES,
+                                  }, ("frequency", "categories", "start_date", "end_date")),
+    "calculate_correlations": ("Pairwise Pearson or Spearman correlations of aligned consecutive percentage changes. "
+                               "Use two to four comparable fund categories in one dataset.",
+                               QUERY | {
+                                   "categories": CATEGORIES | {"minItems": 2, "maxItems": 4},
+                                   "method": {"type": "string", "enum": ["pearson", "spearman"]},
+                                   "rolling_window": {"type": "string", "enum": ["6", "12", "24"]},
+                               }, WINDOW),
+}
 SPECS.update(ANOMALY_SPECS)
+SPECS.update(INTELLIGENCE_SPECS)
 
 
 def declarations():
@@ -191,6 +219,10 @@ class FinancialTools:
             from src.historical_anomaly_tools import run_anomaly_tool
 
             return run_anomaly_tool(name, **args)
+        if name in INTELLIGENCE_SPECS:
+            from src import financial_intelligence
+
+            return getattr(financial_intelligence, name)(self, **args)
         if name == "generate_chart":
             return self.generate_chart(evidence or {}, **args)
         return getattr(self, name)(**args)
@@ -392,6 +424,7 @@ class FinancialTools:
     def generate_chart(evidence, result_id, kind):
         result = evidence.get(result_id)
         if (result is None or result.chart or not result.rows
+                or result.method == "change_correlation"
                 or any("value" not in row or "feature" in row for row in result.rows)):
             raise ToolError("chart_requires_financial_result")
         if not any(row["value"] is not None for row in result.rows):

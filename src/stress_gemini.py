@@ -100,6 +100,8 @@ def propose(question, tables, monthly, config):
         raise StressError("Gemini is unavailable. Use the manual scenario controls.")
     if not question.strip() or len(question) > 750:
         raise StressError("Enter a scenario description of up to 750 characters.")
+    if not config.permit_request():
+        raise StressError("Gemini is temporarily rate limited. Use the manual scenario controls.")
     categories = {kind: list(options(tables, monthly, kind)) for kind in ("valuation", "redemption")}
     try:
         with genai.Client(api_key=config.key, vertexai=False, http_options=types.HttpOptions(
@@ -116,6 +118,7 @@ def propose(question, tables, monthly, config):
                 ),
             )
     except (errors.APIError, RequestError, OSError, ValueError) as exc:
+        config.record_api_error(exc)
         raise StressError("Gemini could not interpret the request. Use the manual scenario controls.") from exc
     calls = result.function_calls or []
     if len(calls) != 1 or calls[0].name not in STRESS_FUNCTIONS:

@@ -28,3 +28,6 @@ __pycache__/
 .cache/
 .coverage
 htmlcov/
+
+# Manually staged official workbook attachments
+.updates/

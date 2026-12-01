@@ -273,3 +273,10 @@ the local files.
 
 See the [repository audit](docs/v3_repository_audit.md), [implementation plan](docs/v3_implementation_plan.md)
 and [continuation checkpoint](docs/v3_progress.md).
+
+Use **Executive Dashboard** to search modules in English or French, **Market
+Intelligence** to inspect trends, exposure, flows and correlations, and **Risk
+Command Center** for evidence-backed weekly or monthly signal review. See the
+[V3 production guide](docs/v3_production.md) for CI, local verification and
+manual official-data staging, and the [five-minute demo](docs/v3_demonstration.md)
+for an end-to-end walkthrough.

@@ -44,6 +44,7 @@ TABLE_FIELDS = {
     "signals": ("date", "category", "classification", "max_robust_z", "isolation_tail"),
     "agreement": ("category", "jointly_scored", "both_signals", "statistical_only", "isolation_only"),
     "features": ("date", "feature", "value", "prior_median", "robust_z", "unit"),
+    "flows": ("date", "category", "subscriptions", "redemptions", "value", "unit"),
     "stress": ("financial_indicator", "shock_percentage", "before", "change", "after", "unit"),
 }
 
@@ -66,6 +67,7 @@ COLUMN_LABELS = {
     "portfolio_before": ("Portfolio before", "Portefeuille avant"),
     "portfolio_after": ("Portfolio after", "Portefeuille après"),
     "cash_outflow": ("Cash demand", "Besoin de liquidités"),
+    "subscriptions": ("Subscriptions", "Souscriptions"), "redemptions": ("Redemptions", "Rachats"),
     "gross_portfolio_impact": ("Gross asset impact", "Effet sur les actifs bruts"),
 }
 
@@ -166,7 +168,7 @@ def _pdf_rows(entry):
     if entry["role"] == "signals":
         flagged = [row for row in rows if row["classification"] not in ("neither", "unscored", "partial_no_signal")]
         return (flagged or rows)[-8:]
-    return rows[-8:] if entry["role"] == "series" else rows[:8]
+    return rows[-8:] if entry["role"] in ("series", "flows") else rows[:8]
 
 
 def report_pdf(report):
@@ -191,6 +193,8 @@ def report_pdf(report):
 
     def table(columns, rows):
         headers = [phrase(COLUMN_LABELS[key], report.config.language) for key in columns]
+        if columns == TABLE_FIELDS["flows"]:
+            headers[4] = phrase(("Net flows", "Flux nets"), report.config.language)
         values = [headers, *rows]
         grid = LongTable([[Paragraph(escape(_format(value)), small) for value in row] for row in values],
                          colWidths=[doc.width / len(columns)] * len(columns), repeatRows=1)

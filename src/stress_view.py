@@ -1,5 +1,6 @@
 """Scenario Studio's exposure and liquidity stress workflow."""
 from math import fsum
+import json
 
 import pandas as pd
 import plotly.express as px
@@ -150,6 +151,25 @@ def render_stress_tests(tables, monthly):
         st.caption(LIMITATIONS[case.shock_type])
         for item in case.assumptions:
             st.write(ASSUMPTIONS[item])
+        if pending.name == "simulate_financial_shock":
+            with st.expander("Edit proposal"):
+                catalog = options(tables, monthly, case.shock_type)
+                categories = sorted(catalog)
+                if case.category in categories:
+                    category = st.selectbox("Proposed category", categories, index=categories.index(case.category))
+                    dates = catalog[category][::-1]
+                    date = st.selectbox("Proposed baseline", dates,
+                                        index=dates.index(case.baseline_date) if case.baseline_date in dates else 0)
+                    amounts = {
+                        key: st.number_input(f"{LABELS[key]} proposed shock (%)",
+                                             min_value=0.0 if case.shock_type == "redemption" else -100.0,
+                                             max_value=100.0, value=pct, key=f"stress-edit-{key}-{pct}")
+                        for key, pct in case.shocks
+                    }
+                    if st.button("Review edited proposal"):
+                        payload = scenario_payload(category, date, case.shock_type, amounts)
+                        work["pending"] = prepare_request(pending.name, payload, tables, monthly)
+                        st.rerun()
         confirm, discard = st.columns(2)
         if discard.button("Discard proposal"):
             work["pending"] = None
@@ -199,3 +219,5 @@ def render_stress_tests(tables, monthly):
             show_single(results[0])
         else:
             show_multiple(results, sensitivity=bool(confirmed.varying_indicator))
+        st.download_button("Download hypothetical results", json.dumps(results, ensure_ascii=False, allow_nan=False),
+                           file_name="opcvm-stress-results.json", mime="application/json")

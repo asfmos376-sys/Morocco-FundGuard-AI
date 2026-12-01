@@ -1,0 +1,27 @@
+name: Stage official AMMC attachments
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ammc-staging
+  cancel-in-progress: false
+jobs:
+  quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install httpx==0.28.1
+      - run: python -B -m src.official_updates --limit 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ammc-review
+          path: .updates/ammc/
+          include-hidden-files: true
+          if-no-files-found: error

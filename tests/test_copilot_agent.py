@@ -155,7 +155,7 @@ def test_native_multistep_used_and_model_prose_discarded(monkeypatch, registry):
     assert "987654321" not in response.answer and "Buy" not in response.answer
     assert "Monthly Actions" in calls[0][1][0].parts[0].text
     names = {item.name for item in calls[0][2].tools[0].function_declarations}
-    assert len(names) == 14
+    assert len(names) == 21
     assert {"simulate_financial_shock", "compare_stress_scenarios", "calculate_sensitivity"} <= names
     assert {"detect_historical_anomalies", "get_anomaly_evidence", "compare_detection_models"} <= names
     reply = calls[1][1][-1].parts[0].function_response

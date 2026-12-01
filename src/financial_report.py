@@ -15,10 +15,16 @@ SECTIONS = {
     "comparison": ("Category comparison", "Comparaison des catégories"),
     "anomalies": ("Anomaly investigation", "Analyse des anomalies"),
     "exposure": ("Portfolio exposure analysis", "Analyse des expositions du portefeuille"),
+    "flows": ("Reported capital flows", "Flux de capitaux publiés"),
     "stress": ("Hypothetical stress tests", "Tests de résistance hypothétiques"),
 }
 AGGREGATES = {"weekly": "TOTAL", "monthly": "Autres que monétaires"}
 INDICATORS = {"weekly": "net_assets", "monthly": "actif"}
+REPORT_INDICATORS = {"weekly": ("net_assets", "fund_count", "performance_index"),
+                     "monthly": ("actif", "passif")}
+MEASURES = {"net_assets": ("net assets", "actifs nets"), "actif": ("gross assets", "actifs bruts"),
+            "passif": ("liabilities", "passifs"), "fund_count": ("fund count", "nombre de fonds"),
+            "performance_index": ("performance index", "indice de performance")}
 KINDS = {
     "observed": ("Observed facts", "Faits observés"),
     "signal": ("Statistical anomaly signals", "Signaux statistiques d’anomalie"),
@@ -38,6 +44,10 @@ MESSAGES = {
     "comparison": ("A comparison requires two or more non-overlapping categories with a common observation date.",
                    "La comparaison exige au moins deux catégories sans recouvrement et une date d’observation commune."),
     "weekly_exposure": ("Weekly composition describes the published market portfolio.", "La composition hebdomadaire décrit le portefeuille de marché publié."),
+    "flows_scope": ("Weekly cash flows refer to individual reports. The source interval is unspecified.",
+                    "Les flux hebdomadaires sont présentés par rapport. La période de mesure n’est pas précisée."),
+    "flows_monthly": ("The monthly balance sheets do not publish compatible subscription and redemption flows.",
+                      "Les bilans mensuels ne publient pas de flux de souscriptions et de rachats compatibles."),
     "no_stress": ("No confirmed scenario from the selected period and dataset was included.",
                   "Aucun scénario confirmé pour la période et le jeu de données sélectionnés n’a été inclus."),
     "no_data": ("A selected scope has no usable data for this section.", "Un périmètre sélectionné ne contient aucune donnée exploitable pour cette section."),
@@ -78,6 +88,7 @@ class ReportConfig:
     language: str
     sections: tuple
     stress: tuple = ()
+    trend_indicator: str = ""
 
 
 @dataclass
@@ -134,6 +145,8 @@ def validate_config(config, tools):
         raise ValueError("Select distinct published categories for this dataset.")
     if not config.sections or len(set(config.sections)) != len(config.sections) or set(config.sections) - SECTIONS.keys():
         raise ValueError("Select one or more report sections.")
+    if config.trend_indicator and config.trend_indicator not in REPORT_INDICATORS[config.frequency]:
+        raise ValueError("Choose a supported trend indicator for this dataset.")
     if len(config.stress) > 4:
         raise ValueError("Include up to four confirmed scenarios.")
     expected = "redemption" if config.frequency == "weekly" else "valuation"
@@ -158,10 +171,10 @@ def run_tool(report, tools, section, tool, args, **metadata):
     return result.rows
 
 
-def _series(report, tools, category, section, role):
+def _series(report, tools, category, section, role, indicator=None):
     cfg = report.config
     return run_tool(report, tools, section, "get_financial_data", {
-        "frequency": cfg.frequency, "indicator": INDICATORS[cfg.frequency], "categories": [category],
+        "frequency": cfg.frequency, "indicator": indicator or INDICATORS[cfg.frequency], "categories": [category],
         "start_date": cfg.start_date, "end_date": cfg.end_date,
     }, role=role)
 
@@ -170,12 +183,12 @@ def _observations(rows):
     return [row for row in rows if row.get("value") is not None and row.get("sources")]
 
 
-def _growth(report, tools, section, category, observations):
+def _growth(report, tools, section, category, observations, indicator=None):
     if len(observations) < 2:
         return
     cfg = report.config
     run_tool(report, tools, section, "calculate_growth", {
-        "frequency": cfg.frequency, "indicator": INDICATORS[cfg.frequency], "categories": [category],
+        "frequency": cfg.frequency, "indicator": indicator or INDICATORS[cfg.frequency], "categories": [category],
         "start_date": observations[0]["date"], "end_date": observations[-1]["date"],
     }, role="growth")
 
@@ -190,11 +203,14 @@ def _analysis(report, tools, section, series):
             return
         _growth(report, tools, section, aggregate, rows)
     elif section == "trends":
+        selected = cfg.trend_indicator or INDICATORS[cfg.frequency]
         for category in cfg.categories:
-            rows = _observations(series[category])
+            data = (series[category] if selected == INDICATORS[cfg.frequency]
+                    else _series(report, tools, category, "trends", "series", selected))
+            rows = _observations(data)
             if not rows:
                 report.note(section, "no_data")
-            _growth(report, tools, section, category, rows)
+            _growth(report, tools, section, category, rows, selected)
     elif section == "comparison":
         categories = [category for category in cfg.categories if category != aggregate]
         if len(categories) >= 2:
@@ -237,6 +253,18 @@ def _analysis(report, tools, section, series):
             if flagged:
                 run_tool(report, tools, section, "get_anomaly_evidence",
                          args | {"date": flagged[-1]["date"]}, kind="signal", role="features")
+    elif section == "flows":
+        if cfg.frequency != "weekly":
+            report.note(section, "flows_monthly")
+            return
+        report.note(section, "flows_scope")
+        for category in cfg.categories:
+            rows = run_tool(report, tools, section, "analyze_capital_flows", {
+                "frequency": cfg.frequency, "categories": [category],
+                "start_date": cfg.start_date, "end_date": cfg.end_date,
+            }, role="flows")
+            if not _observations(rows):
+                report.note(section, "no_data")
     elif section == "stress":
         report.note(section, "stress_limits")
         if not cfg.stress:
@@ -266,7 +294,9 @@ def generate_report(config, tables, monthly, gemini=GeminiConfig(), narrative_re
     series = {}
     for category in categories:
         section = "market" if category == aggregate and "market" in config.sections else "trends"
-        if section not in config.sections:
+        if section not in config.sections or (
+            section == "trends" and config.trend_indicator not in ("", INDICATORS[config.frequency])
+        ):
             section = "coverage"
         rows = _series(report, tools, category, section, "series")
         series[category] = rows
@@ -305,14 +335,14 @@ def narrative_candidates(report):
             if not observed:
                 continue
             row = observed[-1]
-            measure = phrase(("net assets", "actifs nets") if row["frequency"] == "weekly"
-                             else ("gross assets", "actifs bruts"), language)
+            measure = phrase(MEASURES[row["indicator"]], language)
             text = phrase((f"On {row['date']}, {row['category']} reported {row['value']:,.2f} {row['unit']} in {measure}.",
                            f"Au {row['date']}, {row['category']} affichait des {measure} de {row['value']:,.2f} {row['unit']}."), language)
         elif role == "growth" and rows[0]["value"] is not None:
             row = rows[0]
-            text = phrase((f"{row['category']} changed by {row['value']:+.2f}% from {row['start_date']} to {row['end_date']}.",
-                           f"Variation de {row['category']} de {row['value']:+.2f} % entre le {row['start_date']} et le {row['end_date']}."), language)
+            measure = phrase(MEASURES[row["indicator"]], language)
+            text = phrase((f"{row['category']} {measure} changed by {row['value']:+.2f}% from {row['start_date']} to {row['end_date']}.",
+                           f"Variation de {measure} pour {row['category']} de {row['value']:+.2f} % entre le {row['start_date']} et le {row['end_date']}."), language)
         elif role == "agreement" and rows[0]["jointly_scored"]:
             row = rows[0]
             text = phrase((f"Both anomaly detectors flagged {row['both_signals']} of {row['jointly_scored']} jointly scored reports for {row['category']}.",

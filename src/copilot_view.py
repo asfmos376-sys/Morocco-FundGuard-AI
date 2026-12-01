@@ -13,6 +13,7 @@ from src.copilot_agent import AgentResponse, confirm_stress, respond
 from src.copilot_gemini import DEFAULT_MODEL, GeminiConfig
 from src.copilot_tools import load_monthly
 from src.validation import DATE
+from src.gemini_budget import GeminiBudget
 from src.stress_scenarios import ASSUMPTIONS, DISCLAIMER, LIMITATIONS, request_preview
 
 EXAMPLES = (
@@ -30,6 +31,13 @@ METHODS = {
     "historical_anomaly": "Retrospective monthly signals compared with the older training archive.",
     "anomaly_agreement": "Agreement summary uses months where both methods returned a score.",
     "stress_simulation": DISCLAIMER,
+    "net_assets_market_share": "Category net assets divided by the same weekly report’s published TOTAL.",
+    "reported_capital_flows": "Net flows subtract redemptions from subscriptions per report. "
+                              "The source interval is unspecified, so cumulative flows are withheld.",
+    "indexed_history": "Indexed to the first usable value in the requested period. Changes use calendar-aligned reports.",
+    "asset_bucket_concentration": "HHI measures concentration across published asset buckets, with no issuer-level inference.",
+    "grounded_report": "Verified report summary. The Financial Reports tab can export a PDF.",
+    "change_correlation": "Paired percentage changes use common start and end dates. Correlation does not establish causation.",
 }
 
 
@@ -46,6 +54,7 @@ def gemini_config():
     return GeminiConfig(
         key=value("GEMINI_API_KEY").strip(), model=value("GEMINI_MODEL", DEFAULT_MODEL).strip(),
         free_tier_confirmed=value("GEMINI_FREE_TIER_CONFIRMED").strip().lower() in {"true", "1"},
+        budget=st.session_state.setdefault("fundguard-gemini-budget", GeminiBudget()),
     )
 
 
@@ -75,6 +84,9 @@ def show_agent_results(response, turn):
             show_chart(frame, result.chart, f"fundcopilot-chart-{turn}-{result_id}")
         elif not frame.empty:
             st.dataframe(frame, hide_index=True)
+        for caption, rows in result.tables.items():
+            with st.expander(caption):
+                st.dataframe(pd.DataFrame(rows).drop(columns="sources", errors="ignore"), hide_index=True)
     if response.steps:
         with st.expander("Tool execution steps"):
             st.dataframe(pd.DataFrame(response.steps), hide_index=True)
@@ -153,5 +165,7 @@ def render_fundcopilot(tables):
         with st.spinner("Collecting report evidence…"):
             response, mode = respond(question, tables, load_monthly(), config,
                                      previous=tuple(item[0] for item in history[-2:]))
+        turn = len(history)
         history.append((question, response, mode))
-        show_answer(response, mode, len(history) - 1, tables)
+        del history[:-12]
+        show_answer(response, mode, turn, tables)

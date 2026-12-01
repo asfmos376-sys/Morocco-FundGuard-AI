@@ -9,7 +9,8 @@ import streamlit as st
 from src.copilot_tools import FinancialTools, ToolError
 from src.copilot_view import gemini_config
 from src.financial_report import (
-    KINDS, METHODOLOGY, QUESTIONS, SECTIONS, ReportConfig, available_categories, generate_report, phrase,
+    KINDS, MEASURES, METHODOLOGY, QUESTIONS, REPORT_INDICATORS, SECTIONS, ReportConfig,
+    available_categories, generate_report, phrase,
 )
 from src.report_exports import chart_series, evidence_json, financial_csv, label, report_pdf
 from src.stress_scenarios import LABELS
@@ -49,6 +50,10 @@ def report_controls(tables, monthly):
                                 key=f"financial-report-categories-{frequency}")
     sections = st.multiselect("Analysis sections", list(SECTIONS), default=list(SECTIONS)[:-1],
                               format_func=lambda key: phrase(SECTIONS[key], language), key="financial-report-sections")
+    trend = ""
+    if "trends" in sections:
+        indicators = REPORT_INDICATORS[frequency]
+        trend = st.selectbox("Report trend indicator", indicators, format_func=lambda key: phrase(MEASURES[key], language))
     stress = ()
     if "stress" in sections:
         cases = st.session_state.get("stress_studio", {}).get("saved", [])
@@ -65,7 +70,7 @@ def report_controls(tables, monthly):
 
             indexes = st.multiselect("Confirmed scenarios", range(len(eligible)), max_selections=4, format_func=case_label)
             stress = tuple(eligible[index] for index in indexes)
-    config = ReportConfig(frequency, start.isoformat(), end.isoformat(), tuple(categories), language, tuple(sections), stress)
+    config = ReportConfig(frequency, start.isoformat(), end.isoformat(), tuple(categories), language, tuple(sections), stress, trend)
     enabled = bool(categories and sections and monthly_dates_valid and start <= end)
     if st.button("Generate report", disabled=not enabled, key="financial-report-generate", type="primary"):
         return config

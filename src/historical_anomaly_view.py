@@ -1,4 +1,6 @@
 """Independent Streamlit dashboard for the monthly anomaly detector."""
+import json
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -44,6 +46,11 @@ def render_historical_anomalies():
 
     sensitivity = st.select_slider("Detection sensitivity", list(SENSITIVITY), value="medium")
     scores = classifications(analysis.scores, sensitivity)
+    dates = scores.index.strftime("%Y-%m-%d").tolist()
+    start, end = st.select_slider("Anomaly reporting months", options=dates, value=(dates[0], dates[-1]),
+                                  key=f"historical-anomaly-period-{analysis.category}-{analysis.indicator}")
+    scores = scores.loc[start:end]
+    selected_evidence = analysis.evidence.loc[analysis.evidence.date.between(start, end)]
     st.text(f"{analysis.category} · {analysis.indicator}")
     st.caption(
         f"Training uses the {analysis.archive_vintage} archive for later report months. "
@@ -96,6 +103,16 @@ def render_historical_anomalies():
     else:
         st.info("There are no flags at this sensitivity.")
 
+    artifact = {
+        "category": analysis.category, "indicator": analysis.indicator, "sensitivity": sensitivity,
+        "scope": "retrospective model signals", "training_vintage": analysis.archive_vintage,
+        "evaluation_vintage": analysis.evaluation_vintage,
+        "observations": json.loads(scores.reset_index().to_json(orient="records", date_format="iso")),
+        "features": json.loads(selected_evidence.to_json(orient="records", date_format="iso")),
+        "sources": json.loads(window_sources(analysis, start, end).to_json(orient="records", date_format="iso")),
+    }
+    st.download_button("Download anomaly evidence", json.dumps(artifact, ensure_ascii=False, allow_nan=False),
+                       file_name="opcvm-anomaly-evidence.json", mime="application/json")
     with st.expander("Synthetic stability and sensitivity evaluation"):
         st.caption("Generated stock series with independent one-month shocks in the holdout. "
                    "Seed stability measures Isolation Forest label agreement between seeds 42 and 73. "

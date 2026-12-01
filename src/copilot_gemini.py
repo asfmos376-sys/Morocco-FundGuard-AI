@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from src.copilot import answer_question
 from src.copilot_language import ALIASES, LANGUAGES, TERMS, has, language_for, normalize, report_dates
 from src.data_loader import ASSETS
+from src.gemini_budget import GeminiBudget
 from src.validation import CATEGORY
 
 DEFAULT_MODEL = "gemini-2.5-flash"
@@ -50,6 +51,14 @@ class GeminiConfig:
     key: str = field(default="", repr=False)
     model: str = DEFAULT_MODEL
     free_tier_confirmed: bool = False
+    budget: GeminiBudget | None = field(default=None, repr=False, compare=False)
+
+    def permit_request(self):
+        return self.budget is None or self.budget.permit()
+
+    def record_api_error(self, error):
+        if self.budget is not None:
+            self.budget.record(getattr(error, "code", None))
 
     @property
     def enabled(self):
@@ -143,6 +152,8 @@ def request_json(config, question, schema, *, system_instruction=RULES):
             api_key=config.key, vertexai=False,
             http_options=types.HttpOptions(timeout=6000, retry_options=types.HttpRetryOptions(attempts=1)),
         ) as client:
+            if not config.permit_request():
+                return None
             result = client.models.generate_content(
                 model=config.model,
                 contents=json.dumps({"question": question}, ensure_ascii=False),
@@ -155,7 +166,10 @@ def request_json(config, question, schema, *, system_instruction=RULES):
                 ),
             )
             return json.loads(result.text or "{}")
-    except (errors.APIError, RequestError):
+    except errors.APIError as error:
+        config.record_api_error(error)
+        return None
+    except RequestError:
         return None
 
 

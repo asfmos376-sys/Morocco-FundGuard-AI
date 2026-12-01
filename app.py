@@ -11,9 +11,12 @@ from src.data_loader import (
 from src.metrics import NET_FLOW, TOTAL, add_net_flows, filter_records, snapshot
 from src.copilot_view import render_fundcopilot
 from src.copilot_tools import load_monthly
+from src.executive_workspace import WORKSPACE_TAB, render_executive, render_notifications
 from src.forecast_lab_view import render_forecast_lab
 from src.forecast_view import render_predictive_analytics
 from src.historical_anomaly_view import render_historical_anomalies
+from src.intelligence_view import render_market_intelligence
+from src.risk_command_view import render_risk_command
 from src.investigation_view import render_investigation
 from src.premium_ui import CHART_COLORS, kpi_cards, page_intro, section, source_badges, style_chart
 from src.risk_radar import render_risk_radar
@@ -145,8 +148,9 @@ def main():
         """,
         unsafe_allow_html=True,
     )
-    overview, indices, flows, holdings, smartflow, xai, copilot, predictive, radar, investigation, forecast_lab, scenario_studio, historical_anomaly, financial_reports, quality = st.tabs(
-        ["Overview", "Performance indices", "Subscriptions & redemptions", "Portfolio composition", "SmartFlow", "Explainable AI", "FundCopilot", "Predictive Analytics", "Risk Radar", "AI Investigation Center", "Forecast Lab", "Scenario Studio", "Historical Anomalies", "Financial Reports", "Data Quality Center"]
+    overview, indices, flows, holdings, smartflow, xai, copilot, predictive, radar, investigation, forecast_lab, scenario_studio, historical_anomaly, financial_reports, quality, intelligence, command, executive, notifications = st.tabs(
+        ["Overview", "Performance indices", "Subscriptions & redemptions", "Portfolio composition", "SmartFlow", "Explainable AI", "FundCopilot", "Predictive Analytics", "Risk Radar", "AI Investigation Center", "Forecast Lab", "Scenario Studio", "Historical Anomalies", "Financial Reports", "Data Quality Center", "Market Intelligence", "Risk Command Center", "Executive Dashboard", "Notifications"],
+        key=WORKSPACE_TAB, on_change="rerun"
     )
     with overview:
         page_intro(
@@ -264,6 +268,16 @@ def main():
         render_financial_report(tables, load_monthly())
     with quality:
         render_data_quality(tables)
+    with intelligence:
+        render_market_intelligence(tables, load_monthly())
+    with command:
+        render_risk_command(tables, load_monthly())
+    if executive.open:
+        with executive:
+            render_executive(tables, load_monthly())
+    if notifications.open:
+        with notifications:
+            render_notifications(tables, load_monthly())
 
 
 main()
