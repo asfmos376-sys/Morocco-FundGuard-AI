@@ -162,6 +162,11 @@ def main():
             language_picker()
 
     from src.intelligence_view import render_market_intelligence
+    if route in ("Subscriptions & redemptions", "Historical analysis", "Portfolio composition",
+                 "Historical Anomalies", "Data Quality Center", "FundCopilot",
+                 "AI Investigation Center", "Stress tests"):
+        from src.connected_view import render_journey
+        render_journey(route, version=approved_status["version"], monthly_available=monthly is not None)
 
     legacy_routes = ("Overview", "Performance indices", "Subscriptions & redemptions", "Portfolio composition")
     if route in legacy_routes:
@@ -347,7 +352,7 @@ def main():
         st.title(tr("Scenario workspace", "Espace de simulation"))
         st.caption(tr("Hypothetical simulations", "Simulations hypothétiques"))
         show_datasets(original_status)
-        render_scenario_studio(assets)
+        render_scenario_studio(assets, v3_tables[FLOWS], v3_tables[ASSETS], approved_status["version"])
     elif route == "Stress tests":
         show_datasets(approved_status, history_status)
         render_stress_tests(v3_tables, monthly)

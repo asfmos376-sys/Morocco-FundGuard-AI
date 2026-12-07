@@ -100,3 +100,47 @@ def apply_shock(baseline, category, shock):
         before, baseline.market_total, change, after, market_after,
         market_share(before, baseline.market_total), market_share(after, market_after),
     )
+
+
+SIMULATION_NOTICE = "Simulation hypothétique — ne constitue pas une prévision financière."
+
+
+def apply_category_shocks(baseline, shocks, *, prior=None):
+    """Revalue distinct categories and reconcile against the current published total."""
+    current = dict(baseline.categories)
+    if not shocks or not set(shocks) <= current.keys():
+        raise ValueError("Sélectionnez des catégories distinctes disponibles dans le rapport.")
+    if prior is not None and (not 4 <= (baseline.report_date - prior.report_date).days <= 10
+                              or dict(prior.categories).keys() != current.keys()):
+        raise ValueError("Un rapport comparable antérieur de 4 à 10 jours est nécessaire.")
+    reference = prior or baseline
+    values = current.copy()
+    for category, shock in shocks.items():
+        if isinstance(shock, bool) or not isinstance(shock, (int, float)):
+            raise ValueError("Le choc doit être un pourcentage numérique.")
+        values[category] = apply_shock(reference, category, shock).category_after
+    changes = {category: values[category] - current[category] for category in shocks}
+    total = baseline.market_total + fsum(changes.values())
+    if not isfinite(total) or total < 0:
+        raise ValueError("Le total hypothétique est invalide.")
+    result = {}
+    for category, before in current.items():
+        impact = changes.get(category, 0.0)
+        after = values[category]
+        result[category] = Scenario(before, baseline.market_total, impact, after, total,
+                                    market_share(before, baseline.market_total), market_share(after, total))
+    return result
+
+
+def simulate_flows(subscriptions, redemptions, subscription_shock, redemption_shock):
+    """Scale published subscriptions and redemptions separately."""
+    if not all(isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
+               for value in (subscriptions, redemptions, subscription_shock, redemption_shock)):
+        raise ValueError("Les deux flux publiés et les deux chocs doivent être disponibles et finis.")
+    if min(subscriptions, redemptions) < 0 or min(subscription_shock, redemption_shock) < -100:
+        raise ValueError("Les montants de flux simulés doivent rester positifs ou nuls.")
+    result = subscriptions * (1 + subscription_shock / 100), redemptions * (1 + redemption_shock / 100)
+    net = result[0] - result[1]
+    if not all(map(isfinite, (*result, net))):
+        raise ValueError("Les résultats dépassent la capacité numérique.")
+    return *result, net

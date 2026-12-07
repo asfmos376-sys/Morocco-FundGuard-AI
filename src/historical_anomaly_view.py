@@ -11,9 +11,12 @@ from src.presentation import table as display_table
 from src.branding import french_ui, translate as tr
 
 from src.copilot_tools import load_monthly
+from src.connected_view import render_coverage
+from src.dataset_status import monthly_status
+from src.detection_coverage import monthly_audit
 from src.workspace_design import CRITICAL, CYAN, EMERALD, WARNING, style_financial_chart
 from src.historical_anomalies import (
-    LABELS, SENSITIVITY, AnomalyDataError, analyze, classifications, model_summary,
+    LABELS, MIN_SAMPLES, SENSITIVITY, WINDOW, AnomalyDataError, analyze, classifications, model_summary,
     synthetic_evaluation, window_sources,
 )
 
@@ -60,6 +63,13 @@ def render_historical_anomalies():
                                   format_func=lambda value: pd.Timestamp(value).strftime("%m/%Y") if french else value)
     scores = scores.loc[start:end]
     selected_evidence = analysis.evidence.loc[analysis.evidence.date.between(start, end)]
+    sources = window_sources(analysis, start, end)
+    audit = monthly_audit(scores, selected_evidence, sources, analysis.category, analysis.indicator,
+                          sensitivity, monthly_status(monthly)["version"])
+    render_coverage(audit, len(analysis.scores),
+                    f"Fenêtre maximale : {WINDOW} mois de l’archive antérieure à la cible. "
+                    f"Minimum d’apprentissage : {MIN_SAMPLES} observations. "
+                    "L’éligibilité indique qu’une fenêtre d’archive existe. Le CSV donne les seuils par méthode.", "monthly")
     st.text(f"{analysis.category} · {analysis.indicator}")
     st.caption(
         f"Training uses the {analysis.archive_vintage} archive for later report months. "
@@ -120,7 +130,7 @@ def render_historical_anomalies():
         "evaluation_vintage": analysis.evaluation_vintage,
         "observations": json.loads(scores.reset_index().to_json(orient="records", date_format="iso")),
         "features": json.loads(selected_evidence.to_json(orient="records", date_format="iso")),
-        "sources": json.loads(window_sources(analysis, start, end).to_json(orient="records", date_format="iso")),
+        "sources": json.loads(sources.to_json(orient="records", date_format="iso")),
     }
     st.download_button(tr("Download anomaly evidence", "Télécharger les justificatifs des anomalies"), json.dumps(artifact, ensure_ascii=False, allow_nan=False),
                        file_name="opcvm-anomaly-evidence.json", mime="application/json")

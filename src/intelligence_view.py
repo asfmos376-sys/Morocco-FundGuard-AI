@@ -69,6 +69,10 @@ def _portfolio(result, previous=None):
     if frame.value.notna().any():
         _plot(px.bar(frame, x="value", y="component", orientation="h",
                      labels={"value": tr("Share (%)", "Part (%)"), "component": tr("Asset class", "Classe d’actifs")}, color_discrete_sequence=[CYAN]))
+        largest = frame.loc[frame.value.notna()].sort_values(["value", "component"], ascending=[False, True]).iloc[0]
+        st.caption(f"{row['category']} · {date_label(row['date'], french=True)} · part publiée la plus élevée : "
+                   f"{largest.component}, {number(largest.value, french=True)} %. "
+                   "Suivre la part de cette classe dans les prochains rapports comparables.")
     st.caption(tr("Concentration describes asset groups. Differences in published asset classifications can limit comparisons.", "La concentration porte sur les classes d’actifs. Les écarts de classification peuvent limiter les comparaisons."))
     display_table(frame, hide_index=True)
 
@@ -183,12 +187,30 @@ def render_market_intelligence(tables, monthly, selected=None):
         if selected == "Capital flows":
             result = tools.execute("analyze_capital_flows", window)
             _flows(result)
+            if result.rows:
+                latest = max(row["date"] for row in result.rows)
+                for row in (row for row in result.rows if row["date"] == latest):
+                    value = row["value"]
+                    finding = ("flux net indisponible" if value is None else
+                               "rachats supérieurs aux souscriptions" if value < 0 else
+                               "souscriptions supérieures aux rachats" if value > 0 else "flux net nul")
+                    st.caption(f"{row['category']} · {date_label(latest, french=True)} · {finding}. "
+                               "Vérifier si le mouvement se répète sur les prochains rapports.")
         elif selected == "Historical trends":
             available = tools.execute("get_available_indicators", scope | {"category": categories[0]}).rows
             names = [row["indicator"] for row in available]
             indicator = st.selectbox(tr("Intelligence indicator", "Indicateur financier"), names, index=names.index(BENCHMARKS[frequency]))
             result = tools.execute("analyze_historical_trend", window | {"indicator": indicator})
             _history(result)
+            if result.rows:
+                row = max(result.rows, key=lambda item: item["date"])
+                variation = row["period_growth_pct"]
+                if variation is None:
+                    st.caption("La variation relative du dernier rapport est indisponible pour la période sélectionnée.")
+                else:
+                    st.caption(f"{row['category']} · {date_label(row['date'], french=True)} · "
+                               f"variation calculée : {variation:+.2f} % par rapport au rapport précédent compatible. "
+                               "Cette mesure décrit l’évolution de l’indicateur sélectionné.")
         else:
             method = st.radio(tr("Correlation method", "Méthode de corrélation"), ("pearson", "spearman"),
                               format_func=str.title, horizontal=True)

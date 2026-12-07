@@ -32,6 +32,8 @@ def render_predictive_analytics(assets):
             tr("Experimental estimate", "Estimation expérimentale") + " · " + date_label(experiment.next_date, french=french),
             number(experiment.next_value, french=french),
         )
+        st.caption("Estimation conditionnelle issue du modèle validé sur l’historique disponible. "
+                   "L’écart avec la prochaine valeur publiée reste inconnu.")
     elif experiment.winner:
         st.info(tr("Too few consecutive observations at the latest report to issue an estimate.", "Le dernier rapport ne dispose pas d’assez d’observations consécutives pour établir une estimation."))
     else:

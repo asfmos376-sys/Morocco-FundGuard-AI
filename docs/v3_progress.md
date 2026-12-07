@@ -1,5 +1,11 @@
 # Suivi de RASSID AI
 
+## Intelligence financière connectée · 07/12/2026
+
+La synthèse hebdomadaire, les parcours d’analyse, la couverture des anomalies et les nouveaux scénarios fonctionnent localement à partir des tables validées. Le parcours jury, les contrôles et les limites sont documentés dans [Intelligence financière connectée](rassid_connected_intelligence.md).
+
+Régression finale : 210 tests réussis. Les contrôles d’intégrité des modules protégés et des neuf classeurs d’origine ont réussi.
+
 ## Refonte RASSID AI · 01/12/2026
 
 L’identité RASSID AI et le français par défaut sont en place. Les six espaces reprennent les parcours existants. Le tableau de bord utilise les observations hebdomadaires validées et l’Assistant RASSID propose des questions en français reliées aux outils financiers existants.

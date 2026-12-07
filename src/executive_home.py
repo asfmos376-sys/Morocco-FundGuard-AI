@@ -9,6 +9,8 @@ from src.branding import LOGO_IMAGE, SECONDARY_SLOGAN, SLOGAN, SUBTITLE, date_la
 from src.anomalies import ANOMALY, DEFAULT_THRESHOLD, OBSERVED, SCORE, STATUS
 from src.data_loader import AMOUNT, ASSETS, FLOWS, VARIATIONS
 from src.dataset_status import describe
+from src.connected_view import render_market_summary, render_coverage, start_signal_journey
+from src.detection_coverage import weekly_audit
 from src.executive_workspace import _language, _navigate, _say
 from src.explanations import baseline_for
 from src.investigation import build_evidence
@@ -76,11 +78,6 @@ def _card(label, value, detail, full=None):
             f'<div class="fg-number">{escape(value)}</div><div class="fg-note">{escape(detail)}</div></article>')
 
 
-def _investigate(evidence, status):
-    st.session_state["workspace-investigation"] = (evidence, status)
-    _navigate("AI Investigation Center")
-
-
 def _amount(value, date_label):
     scale = _say("Workbook scale", "Échelle du classeur")
     if pd.isna(value):
@@ -128,6 +125,7 @@ def render_executive_home(tables, status):
              f"{date_label(recent.iloc[0], french=french)} → {observation}"),
         )
         st.html('<div class="fg-kpis">' + "".join(_card(*items) for items in cards) + "</div>")
+        render_market_summary(tables, status, alerts)
         st.subheader(_say("Continue analysis", "Poursuivre l’analyse"))
         actions = (("Explore Market", "Explorer le marché", "Market Intelligence"),
                    ("Investigate Risk", "Analyser les risques", "Risk Command Center"),
@@ -160,6 +158,9 @@ def render_executive_home(tables, status):
                 observation_col.html(f'<div class="fg-alert">{escape(label)}</div>')
                 evidence = build_evidence(row, CALCULATED, DEFAULT_THRESHOLD, baseline_for(scored, row))
                 action_col.button(_say(f"Investigate {row[CATEGORY]}", f"Examiner {row[CATEGORY]}"),
-                          key=f"home-alert-{index}", on_click=_investigate, args=(evidence, status))
+                          key=f"home-alert-{index}", on_click=start_signal_journey, args=(evidence, status))
         st.caption(_say("These are deviations from the statistical baseline.",
                         "Ces signaux indiquent des écarts à la référence statistique."))
+        render_coverage(weekly_audit(scored, status["version"], DEFAULT_THRESHOLD), len(scored),
+                        "Variation sur sept jours. Médiane et MAD sur les 26 dernières variations valides, "
+                        "avec au moins huit références et un seuil |Z| > 3,5.", "weekly")

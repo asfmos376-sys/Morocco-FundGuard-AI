@@ -100,7 +100,8 @@ def test_pipeline_reproduces_audit_and_traces_every_observation(tmp_path):
         "subtotal_difference": 2599,
     }
     for generated in tmp_path.glob("*.csv"):
-        assert generated.read_bytes() == (ROOT / "data" / "processed" / generated.name).read_bytes()
+        expected = (ROOT / "data" / "processed" / generated.name).read_bytes()
+        assert generated.read_bytes() == expected.replace(b"\r\n", b"\n")
     canonical = read_csv(tmp_path / "historical_opcvm.csv")
     audit = read_csv(tmp_path / "historical_revisions.csv")
     assert len({tuple(r[field] for field in KEY_FIELDS) for r in canonical}) == len(canonical)

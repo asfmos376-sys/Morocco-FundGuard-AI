@@ -227,7 +227,7 @@ def render_fundcopilot(tables):
                if config.enabled else localized("Local evidence mode · no API key required.",
                                                 "Analyse locale · aucune clé API requise."))
     history = st.session_state.setdefault("fundcopilot_history", [])
-    selected = None
+    selected = st.session_state.pop("rassid-journey-question", None)
     examples = tuple((question, question) for question in QUESTIONS_FR) if localized(False, True) else EXAMPLES
     with st.expander(localized("Suggested questions", "Questions suggérées"), expanded=not history):
         for offset in range(0, len(examples), 2):
