@@ -8,6 +8,36 @@ from src.branding import date_label
 from src.copilot_tools import HISTORY
 from src.data_loader import ASSETS, WORKBOOK
 from src.validation import DATE
+from src.weekly_publication import STAGING, _changes, _staged_releases
+
+
+@st.cache_data(max_entries=4, show_spinner=False)
+def _staged_status(tables, staging, signature):
+    releases = _staged_releases(staging)
+    return tuple((release.audit["report_date"], _changes(tables, release)[0]) for release in releases)
+
+
+def weekly_freshness(tables, active, original, *, staging=STAGING, today=None):
+    if today is None:
+        today = pd.Timestamp.now(tz="Africa/Casablanca").date()
+    observations = [status["observation"] for status in (active, original) if status["observation"]]
+    pending = []
+    state = "absent"
+    if (staging / "manifest.json").is_file():
+        try:
+            signature = tuple((item.name, item.stat().st_mtime_ns, item.stat().st_size)
+                              for item in sorted(staging.iterdir()) if item.is_file())
+            for day, status in _staged_status(tables, staging, signature):
+                observations.append(day)
+                if status != "duplicate":
+                    pending.append(day)
+            state = "verified"
+        except (OSError, ValueError, TypeError, KeyError):
+            state = "unavailable"
+    observed = active["observation"]
+    age = (today - pd.Timestamp(observed).date()).days if observed else None
+    return {"official": max(observations, default=None), "age": age if age is not None and age >= 0 else None,
+            "pending": tuple(sorted(pending)), "staging": state}
 
 
 @st.cache_data(max_entries=4, show_spinner=False)

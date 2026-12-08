@@ -1,12 +1,14 @@
 from dataclasses import replace
+from datetime import date
 
 import pandas as pd
 import pytest
 from navigation_testing import open_view
 
-from src.connected_intelligence import market_summary, movement_claim, supported_claims
+from src.connected_intelligence import category_contributions, market_summary, movement_claim, supported_claims
 from src.connected_view import JOURNEYS, Journey
 from src.data_loader import AMOUNT, ASSETS, FLOWS, PROVENANCE, REDS, SUBS, load_workbook
+from src.dataset_status import weekly_freshness
 from src.detection_coverage import coverage, monthly_audit, weekly_audit
 from src.risk_radar import score_radar
 from src.scenario import apply_category_shocks, latest_baseline, simulate_flows
@@ -31,6 +33,31 @@ def test_market_summary_uses_published_total_and_same_date_flows(tables):
     assert source == (flows[PROVENANCE[2]], flows[PROVENANCE[3]])
     assert all(abs(a.absolute) >= abs(b.absolute) for a, b in zip(movements, movements[1:]))
     assert market_summary(tables)[0] == market
+
+
+def test_contributions_reconcile_and_preserve_negative_offsets(tables):
+    market, *_ = market_summary(tables)
+    assets = tables[ASSETS]
+    result = category_contributions(assets, market)
+    assert sum(delta for _, delta, _ in result) == pytest.approx(market.absolute, abs=.1)
+    assert sum(share for _, _, share in result) == pytest.approx(100)
+    assert any(delta < 0 and share < 0 for _, delta, share in result)
+    missing_category = assets[DATE].eq(market.previous_date) & assets[CATEGORY].eq(result[0][0])
+    assert category_contributions(assets.loc[~missing_category], market) is None
+    stable = assets.copy()
+    latest = stable.loc[stable[DATE].eq(market.date)].set_index(CATEGORY)
+    prior = stable[DATE].eq(market.previous_date)
+    stable.loc[prior, AMOUNT] = stable.loc[prior, CATEGORY].map(latest[AMOUNT])
+    assert all(share is None for _, _, share in category_contributions(stable, market))
+
+
+def test_freshness_keeps_active_pending_and_known_dates_separate(tables, tmp_path, monkeypatch):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("src.dataset_status._staged_status", lambda *_: (
+        ("2026-11-09", "duplicate"), ("2026-11-13", "new")))
+    status = {"observation": "2026-11-09"}
+    freshness = weekly_freshness(tables, status, status, staging=tmp_path, today=date(2026, 12, 8))
+    assert freshness == {"official": "2026-11-13", "age": 29, "pending": ("2026-11-13",), "staging": "verified"}
 
 
 def test_comparison_missing_zero_and_nonweekly(tables):

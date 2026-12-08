@@ -7,11 +7,33 @@ import pandas as pd
 from src.anomalies import calculated_weekly_change
 from src.data_loader import AMOUNT, ASSETS, FLOWS, PROVENANCE, REDS, SUBS
 from src.metrics import NET_FLOW, TOTAL, add_net_flows
+from src.scenario import RECONCILIATION_TOLERANCE, validate_snapshot
 from src.validation import CATEGORY, DATE
 
 
 def finite(value):
     return None if pd.isna(value) or not isfinite(value) else float(value)
+
+
+def category_contributions(assets, market):
+    """Reconcile both dates before attributing any net asset change."""
+    if market.previous_date is None:
+        return None
+    expected = sorted(set(assets[CATEGORY].dropna()) - {TOTAL})
+    try:
+        previous, current = (
+            validate_snapshot(assets.loc[assets[DATE].eq(day)], expected)
+            for day in (market.previous_date, market.date)
+        )
+    except ValueError:
+        return None
+    net = current.market_total - previous.market_total
+    # Suppress unstable shares near zero or the precision of reconciliation.
+    floor = max(2 * RECONCILIATION_TOLERANCE, max(previous.market_total, current.market_total) * 1e-8)
+    before = dict(previous.categories)
+    movements = [(name, value - before[name]) for name, value in current.categories]
+    return tuple((name, delta, 100 * delta / net if abs(net) > floor else None)
+                 for name, delta in sorted(movements, key=lambda row: (-abs(row[1]), row[0])))
 
 
 @dataclass(frozen=True)
