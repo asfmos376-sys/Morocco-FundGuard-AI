@@ -5,8 +5,10 @@ import json
 from openpyxl import Workbook, load_workbook as read_excel
 import pandas as pd
 import pytest
+from navigation_testing import open_view
 
 from src.ammc_weekly import normalize_release
+from src import executive_home, weekly_distribution
 from src.copilot_language import normalize
 from src.data_loader import AMOUNT, ASSETS, FIELDS, FLOWS, HOLDINGS, INDICES, PROVENANCE, REDS, SUBS, VARIATIONS, WORKBOOK, load_workbook
 from src.validation import CATEGORY, DATE
@@ -136,6 +138,37 @@ def test_repository_package_survives_missing_local_storage_and_rolls_back(tmp_pa
     bundle("baseline", local=local, package=repository)
     assert validate_package(repository)["previous"] == version
     assert resolved_tables(original, package=repository, local=tmp_path / "empty") == (original, None, None)
+
+
+@pytest.mark.parametrize("approved", [False, True], ids=["baseline", "approved-package"])
+def test_homepage_preserves_two_argument_renderer_contract(tmp_path, original, monkeypatch, approved):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_FREE_TIER_CONFIRMED", "false")
+    monkeypatch.setattr("src.dataset_status._staged_status", lambda *_: ())
+    local, staging, repository = tmp_path / "weekly", tmp_path / "staging", tmp_path / "repository"
+    if approved:
+        stage(staging, "STAT_OPCVM_HEBDO_AMMC_13112026.xlsx", source_bytes(original))
+        version = build_snapshot(local, staging)["snapshot_id"]
+        approve(local, version)
+        bundle(version, local=local, package=repository)
+    resolve = weekly_distribution.resolved_tables
+    monkeypatch.setattr(weekly_distribution, "resolved_tables",
+                        lambda tables: resolve(tables, package=repository, local=tmp_path / "empty"))
+    render = executive_home.render_executive_home
+
+    def two_argument_renderer(tables, status):
+        assert status["original_observation"] == "2026-11-09"
+        return render(tables, status)
+
+    monkeypatch.setattr(executive_home, "render_executive_home", two_argument_renderer)
+    app = open_view("Executive Dashboard", "English")
+    assert not app.exception
+    html = "\n".join(node.proto.body for node in app.get("html") if 'class="fg-freshness"' in node.proto.body)
+    day = "2026-11-13" if approved else "2026-11-09"
+    label = "Approved active data" if approved else "Active validated baseline"
+    assert f"{label} · {day}" in html
+    assert any("Main contributions" in node.proto.body for node in app.get("html"))
+    assert any(button.key == "brief-investigate" for button in app.button)
 
 
 def test_corrupt_candidate_and_revision_audit(tmp_path, original):

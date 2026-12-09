@@ -401,7 +401,8 @@ def main():
         show_datasets(approved_status, history_status)
         render_notifications(v3_tables, monthly)
     elif route == LANDING:
-        render_executive_home(v3_tables, approved_status, original_status)
+        home_status = approved_status | {"original_observation": original_status["observation"]}
+        render_executive_home(v3_tables, home_status)
 
 
 main()

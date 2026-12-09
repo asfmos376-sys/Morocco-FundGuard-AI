@@ -96,7 +96,9 @@ def _amount(value, date_label):
     return compact, f"{units} · {date_label}", f"{number(value, french=_language())} · {scale}"
 
 
-def render_executive_home(tables, status, original_status):
+def render_executive_home(tables, status, original_status=None):
+    if original_status is None:
+        original_status = {"observation": status.get("original_observation", status["observation"])}
     market = tables[ASSETS].loc[lambda data: data[CATEGORY].eq(TOTAL)].sort_values(DATE)
     with st.container(key="executive_shell"):
         st.html(STYLE)
